@@ -1,0 +1,262 @@
+[
+  {
+    "model": "routines.exercise",
+    "pk": 1,
+    "fields": {
+      "name": "Flexiones de pecho",
+      "description": "Ejercicio básico de pecho. Colócate en posición de plancha, baja el pecho al suelo y sube.",
+      "difficulty": "beginner",
+      "muscle_group": "chest",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 2,
+    "fields": {
+      "name": "Flexiones diamante",
+      "description": "Variante avanzada de flexiones con las manos formando un diamante. Enfoca tríceps y pecho interior.",
+      "difficulty": "intermediate",
+      "muscle_group": "chest",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 3,
+    "fields": {
+      "name": "Dominadas",
+      "description": "Cuelga de una barra y levanta tu cuerpo hasta que el mentón pase la barra. Excelente para espalda y bíceps.",
+      "difficulty": "intermediate",
+      "muscle_group": "back",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 4,
+    "fields": {
+      "name": "Remo invertido",
+      "description": "Acuéstate bajo una barra baja, agarra la barra y levanta el pecho. Trabaja la parte superior de la espalda.",
+      "difficulty": "beginner",
+      "muscle_group": "back",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 5,
+    "fields": {
+      "name": "Pike push-ups",
+      "description": "Flexiones en posición de pica (V invertida). Prepara los hombros para el handstand.",
+      "difficulty": "intermediate",
+      "muscle_group": "shoulders",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 6,
+    "fields": {
+      "name": "Handstand push-ups",
+      "description": "Flexiones en parada de manos contra la pared. Ejercicio avanzado para hombros.",
+      "difficulty": "advanced",
+      "muscle_group": "shoulders",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 7,
+    "fields": {
+      "name": "Fondos en paralelas",
+      "description": "Baja y sube tu cuerpo usando paralelas. Excelente para tríceps y pecho bajo.",
+      "difficulty": "intermediate",
+      "muscle_group": "arms",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 8,
+    "fields": {
+      "name": "Curl de bíceps en barra",
+      "description": "Cuélgate de una barra en agarre supino y flexiona los codos para levantar el cuerpo.",
+      "difficulty": "advanced",
+      "muscle_group": "arms",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 9,
+    "fields": {
+      "name": "Plancha frontal",
+      "description": "Mantén el cuerpo recto apoyado en antebrazos y puntas de pies. Fortalece todo el core.",
+      "difficulty": "beginner",
+      "muscle_group": "core",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 10,
+    "fields": {
+      "name": "Leg raises colgado",
+      "description": "Cuélgate de una barra y levanta las piernas rectas hasta horizontal. Excelente para abdominales bajos.",
+      "difficulty": "intermediate",
+      "muscle_group": "core",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 11,
+    "fields": {
+      "name": "Dragon flag",
+      "description": "Ejercicio avanzado donde levantas todo el cuerpo recto desde una posición acostada. Bronco de los abdominales.",
+      "difficulty": "advanced",
+      "muscle_group": "core",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 12,
+    "fields": {
+      "name": "Sentadillas",
+      "description": "Baja flexionando rodillas manteniendo la espalda recta. El ejercicio rey para piernas.",
+      "difficulty": "beginner",
+      "muscle_group": "legs",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 13,
+    "fields": {
+      "name": "Sentadillas pistol",
+      "description": "Sentadilla a una sola pierna con la otra estirada al frente. Requiere fuerza y flexibilidad.",
+      "difficulty": "advanced",
+      "muscle_group": "legs",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 14,
+    "fields": {
+      "name": "Zancadas",
+      "description": "Da un paso largo hacia adelante y baja la rodilla trasera casi al suelo. Trabaja cuádriceps y glúteos.",
+      "difficulty": "beginner",
+      "muscle_group": "legs",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 15,
+    "fields": {
+      "name": "Elevación de gemelos",
+      "description": "De pie, eleva los talones lo más que puedas. Fortalece las pantorrillas.",
+      "difficulty": "beginner",
+      "muscle_group": "legs",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 16,
+    "fields": {
+      "name": "Burpees",
+      "description": "Secuencia: flexión, salto a sentadilla, salto vertical. Ejercicio completo de cuerpo entero.",
+      "difficulty": "intermediate",
+      "muscle_group": "full_body",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 17,
+    "fields": {
+      "name": "Muscle-up",
+      "description": "Combina dominada con fondos en una sola repetición. Ejercicio avanzado de cuerpo completo.",
+      "difficulty": "advanced",
+      "muscle_group": "full_body",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 18,
+    "fields": {
+      "name": "Mountain climbers",
+      "description": "En posición de plancha, alterna llevando las rodillas al pecho rápidamente. Cardio y core.",
+      "difficulty": "beginner",
+      "muscle_group": "cardio",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 19,
+    "fields": {
+      "name": "Jumping jacks",
+      "description": "Salto abriendo piernas y brazos simultáneamente. Ejercicio cardiovascular clásico.",
+      "difficulty": "beginner",
+      "muscle_group": "cardio",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "routines.exercise",
+    "pk": 20,
+    "fields": {
+      "name": "Flexiones archer",
+      "description": "Flexiones con un brazo extendido lateralmente. Prepara para la flexión a una mano.",
+      "difficulty": "advanced",
+      "muscle_group": "chest",
+      "video_url": "",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  }
+]
