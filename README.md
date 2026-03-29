@@ -316,6 +316,7 @@ Para desplegar en producción:
 6. Considerar usar Redis para cache
 
 ```
+```
 
 ## 👨‍💻 Desarrollado por Isaac Esteban Haro Torres
 
