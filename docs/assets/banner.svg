@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Calisthenics Pro: sistema de gestión de calistenia">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#111a2e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#1e293b" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="24" fill="url(#grid)" opacity="0.55"/>
+  <rect x="1" y="1" width="1198" height="318" rx="23" fill="none" stroke="#1f2a44" stroke-width="2"/>
+
+  <!-- Logo: barra de dominadas con anillas -->
+  <g transform="translate(96 70)">
+    <rect x="0" y="0" width="180" height="180" rx="36" fill="#0f1b33" stroke="#23365e" stroke-width="2"/>
+    <rect x="26" y="40" width="128" height="12" rx="6" fill="url(#accent)"/>
+    <rect x="30" y="34" width="10" height="24" rx="4" fill="#93c5fd"/>
+    <rect x="140" y="34" width="10" height="24" rx="4" fill="#93c5fd"/>
+    <line x1="64" y1="52" x2="64" y2="98" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+    <line x1="116" y1="52" x2="116" y2="98" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="118" r="20" fill="none" stroke="url(#accent)" stroke-width="9"/>
+    <circle cx="116" cy="118" r="20" fill="none" stroke="url(#accent)" stroke-width="9"/>
+    <path d="M38 158 L66 150 L90 156 L118 146 L142 150" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="142" cy="150" r="5" fill="#22c55e"/>
+  </g>
+
+  <!-- Texto -->
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="324" y="142" font-size="68" font-weight="800" fill="#f8fafc" letter-spacing="-1">Calisthenics <tspan fill="url(#accent)">Pro</tspan></text>
+    <text x="328" y="190" font-size="28" font-weight="600" fill="#cbd5e1">Rutinas, entrenamientos y progreso de calistenia</text>
+    <text x="328" y="232" font-size="19" fill="#64748b">Django REST · React · PostgreSQL · JWT · Docker</text>
+  </g>
+
+  <!-- Chips -->
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
+    <rect x="924" y="56" width="216" height="34" rx="17" fill="#13223f" stroke="#2b4373"/>
+    <text x="1032" y="78" text-anchor="middle" fill="#93c5fd">20 ejercicios incluidos</text>
+    <rect x="964" y="102" width="176" height="34" rx="17" fill="#102a22" stroke="#1f5a43"/>
+    <text x="1052" y="124" text-anchor="middle" fill="#86efac">self-hosted</text>
+  </g>
+</svg>
