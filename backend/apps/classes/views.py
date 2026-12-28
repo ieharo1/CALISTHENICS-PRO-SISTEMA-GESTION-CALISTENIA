@@ -1,0 +1,102 @@
+from datetime import date as date_cls
+from datetime import timedelta
+
+from django.db.models import Count, Q
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from apps.attendance.models import CheckIn
+from apps.core.permissions import IsGymMember, IsGymStaff, ManagerWriteMemberRead
+from apps.core.viewsets import GymModelViewSet
+
+from .models import ClassBooking, GymClass
+from .serializers import BookingSerializer, GymClassSerializer
+
+
+class GymClassViewSet(GymModelViewSet):
+    model = GymClass
+    serializer_class = GymClassSerializer
+    permission_classes = [ManagerWriteMemberRead]
+    pagination_class = None
+    filterset_fields = ["weekday", "trainer", "is_active"]
+
+    def get_base_queryset(self):
+        qs = GymClass.objects.select_related("trainer__user")
+        if not self.is_staff_role:
+            qs = qs.filter(is_active=True)
+        return qs
+
+    @action(detail=False, methods=["get"])
+    def week(self, request):
+        """Horario de la semana con cupos y si el socio ya reservó. ``?start=AAAA-MM-DD``."""
+        try:
+            start = date_cls.fromisoformat(request.query_params["start"])
+        except (KeyError, ValueError):
+            today = timezone.localdate()
+            start = today - timedelta(days=today.weekday())
+        start = start - timedelta(days=start.weekday())
+        end = start + timedelta(days=6)
+        classes = list(self.get_queryset().filter(is_active=True))
+        bookings = ClassBooking.objects.filter(gym=self.gym, date__range=(start, end)).exclude(status="cancelled")
+        counts = {(r["gym_class"], r["date"]): r["n"] for r in bookings.values("gym_class", "date").annotate(n=Count("id"))}
+        mine = {
+            (b.gym_class_id, b.date): b.id for b in bookings.filter(member=self.membership)
+        }
+        days = []
+        for i in range(7):
+            day = start + timedelta(days=i)
+            items = []
+            for c in classes:
+                if c.weekday != i:
+                    continue
+                item = GymClassSerializer(c).data
+                item["date"] = day.isoformat()
+                item["booked"] = counts.get((c.id, day), 0)
+                item["my_booking"] = mine.get((c.id, day))
+                items.append(item)
+            days.append({"date": day.isoformat(), "weekday": i, "classes": items})
+        return Response({"start": start.isoformat(), "days": days})
+
+
+class BookingViewSet(GymModelViewSet):
+    model = ClassBooking
+    serializer_class = BookingSerializer
+    filterset_fields = ["gym_class", "date", "status", "member"]
+    http_method_names = ["get", "post", "delete", "head", "options"]
+
+    def get_base_queryset(self):
+        qs = ClassBooking.objects.select_related("gym_class__trainer__user", "member__user")
+        if not self.is_staff_role:
+            qs = qs.filter(member=self.membership)
+        if self.request.query_params.get("upcoming"):
+            qs = qs.filter(date__gte=timezone.localdate()).exclude(status="cancelled")
+        return qs
+
+    def perform_create(self, serializer):
+        member = serializer.validated_data.get("member") if self.is_staff_role else None
+        member = member or self.membership
+        klass, day = serializer.validated_data["gym_class"], serializer.validated_data["date"]
+        existing = ClassBooking.objects.filter(gym_class=klass, member=member, date=day).first()
+        if existing:
+            existing.status = ClassBooking.Status.BOOKED
+            existing.save(update_fields=["status", "updated_at"])
+            serializer.instance = existing
+            return
+        serializer.save(gym=self.gym, member=member)
+
+    def destroy(self, request, *args, **kwargs):
+        booking = self.get_object()
+        booking.status = ClassBooking.Status.CANCELLED
+        booking.save(update_fields=["status", "updated_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsGymStaff])
+    def attend(self, request, pk=None):
+        booking = self.get_object()
+        booking.status = ClassBooking.Status.ATTENDED
+        booking.save(update_fields=["status", "updated_at"])
+        if not booking.member.checkins.filter(checked_in_at__date=booking.date).exists():
+            CheckIn.objects.create(gym=self.gym, member=booking.member, source=CheckIn.Source.CLASS, recorded_by=request.user)
+        return Response(self.get_serializer(booking).data)

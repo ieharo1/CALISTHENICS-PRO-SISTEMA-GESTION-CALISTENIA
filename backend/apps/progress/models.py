@@ -1,47 +1,31 @@
-"""Modelos de la app de progreso."""
+"""Evaluaciones físicas: peso corporal y medidas."""
 
-from django.db import models
 from django.conf import settings
+from django.db import models
+
+from apps.core.models import TimeStampedModel
 
 
-class Progress(models.Model):
-    """Modelo para registrar el progreso del usuario en ejercicios."""
-
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="progress_records",
-        verbose_name="usuario",
-    )
-    exercise = models.ForeignKey(
-        "routines.Exercise",
-        on_delete=models.CASCADE,
-        related_name="progress_records",
-        verbose_name="ejercicio",
-    )
-    reps = models.PositiveIntegerField("repeticiones")
-    sets = models.PositiveIntegerField("series")
-    weight = models.DecimalField(
-        "peso (kg)", max_digits=6, decimal_places=2, null=True, blank=True
-    )
+class BodyMeasurement(TimeStampedModel):
+    gym = models.ForeignKey("gyms.Gym", on_delete=models.CASCADE, related_name="measurements")
+    member = models.ForeignKey("gyms.GymMember", on_delete=models.CASCADE, related_name="measurements")
     date = models.DateField("fecha")
-    notes = models.TextField("notas", blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    weight_kg = models.DecimalField("peso (kg)", max_digits=5, decimal_places=1, null=True, blank=True)
+    body_fat_pct = models.DecimalField("grasa corporal (%)", max_digits=4, decimal_places=1, null=True, blank=True)
+    muscle_mass_kg = models.DecimalField("masa muscular (kg)", max_digits=5, decimal_places=1, null=True, blank=True)
+    chest_cm = models.DecimalField("pecho (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
+    waist_cm = models.DecimalField("cintura (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
+    hips_cm = models.DecimalField("cadera (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
+    arm_cm = models.DecimalField("brazo (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
+    thigh_cm = models.DecimalField("muslo (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
+    notes = models.CharField("notas", max_length=200, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
-        verbose_name = "progreso"
-        verbose_name_plural = "progresos"
-        ordering = ["-date"]
-        indexes = [
-            models.Index(fields=["user", "exercise", "-date"]),
-        ]
+        verbose_name = "medición"
+        verbose_name_plural = "mediciones"
+        ordering = ["-date", "-id"]
+        indexes = [models.Index(fields=["member", "date"])]
 
     def __str__(self):
-        return f"{self.user.username} - {self.exercise.name} - {self.date}"
-
-    @property
-    def total_volume(self):
-        """Calcular volumen total (reps * sets * peso)."""
-        if self.weight:
-            return self.reps * self.sets * float(self.weight)
-        return self.reps * self.sets
+        return f"{self.member} · {self.date}"

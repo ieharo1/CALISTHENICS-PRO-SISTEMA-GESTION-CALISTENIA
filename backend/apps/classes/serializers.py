@@ -1,0 +1,49 @@
+from rest_framework import serializers
+
+from apps.core.serializers import GymScopedPrimaryKeyField
+from apps.gyms.models import GymMember
+from apps.memberships.serializers import MemberMiniSerializer
+
+from .models import ClassBooking, GymClass
+
+
+class GymClassSerializer(serializers.ModelSerializer):
+    trainer = MemberMiniSerializer(read_only=True)
+    trainer_id = GymScopedPrimaryKeyField(
+        source="trainer", queryset=GymMember.objects.filter(role__in=GymMember.STAFF_ROLES), required=False, allow_null=True, write_only=True
+    )
+    weekday_display = serializers.CharField(source="get_weekday_display", read_only=True)
+
+    class Meta:
+        model = GymClass
+        fields = [
+            "id", "name", "description", "trainer", "trainer_id", "weekday", "weekday_display", "start_time",
+            "duration_minutes", "capacity", "room", "color", "is_active",
+        ]
+
+
+class BookingSerializer(serializers.ModelSerializer):
+    member = MemberMiniSerializer(read_only=True)
+    gym_class = GymClassSerializer(read_only=True)
+    class_id = GymScopedPrimaryKeyField(source="gym_class", queryset=GymClass.objects.filter(is_active=True), write_only=True)
+    member_id = GymScopedPrimaryKeyField(source="member", queryset=GymMember.objects.all(), write_only=True, required=False)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = ClassBooking
+        fields = ["id", "gym_class", "class_id", "member", "member_id", "date", "status", "status_display", "created_at"]
+        read_only_fields = ["status", "created_at"]
+        validators = []  # la reserva repetida se reactiva en la vista
+
+    def validate(self, attrs):
+        from django.utils import timezone
+
+        klass, date = attrs["gym_class"], attrs["date"]
+        if date.weekday() != klass.weekday:
+            raise serializers.ValidationError({"date": f"Esta clase es los {klass.get_weekday_display().lower()}."})
+        if date < timezone.localdate():
+            raise serializers.ValidationError({"date": "No se puede reservar una fecha pasada."})
+        taken = ClassBooking.objects.filter(gym_class=klass, date=date).exclude(status="cancelled").count()
+        if taken >= klass.capacity:
+            raise serializers.ValidationError("La clase ya está llena.")
+        return attrs
