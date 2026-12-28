@@ -8,7 +8,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.attendance.models import CheckIn
-from apps.core.permissions import IsGymMember, IsGymStaff, ManagerWriteMemberRead
+from apps.core.access import HasPerm
+from apps.core.audit import audit
+from apps.core.permissions import IsGymMember
 from apps.core.viewsets import GymModelViewSet
 
 from .models import ClassBooking, GymClass
@@ -18,15 +20,30 @@ from .serializers import BookingSerializer, GymClassSerializer
 class GymClassViewSet(GymModelViewSet):
     model = GymClass
     serializer_class = GymClassSerializer
-    permission_classes = [ManagerWriteMemberRead]
+    permission_classes = [HasPerm("classes.manage", read_for_members=True)]
     pagination_class = None
-    filterset_fields = ["weekday", "trainer", "is_active"]
+    filterset_fields = ["weekday", "trainer", "is_active", "branch"]
 
     def get_base_queryset(self):
-        qs = GymClass.objects.select_related("trainer__user")
+        qs = GymClass.objects.select_related("trainer__user", "branch")
         if not self.is_staff_role:
             qs = qs.filter(is_active=True)
-        return qs
+        return self.filter_by_branch(qs, include_unassigned=True)
+
+    def perform_create(self, serializer):
+        c = serializer.save(gym=self.gym)
+        if c.branch is None and self.branch is not None:
+            c.branch = self.branch
+            c.save(update_fields=["branch"])
+        audit(self.request, "class.create", f"Creó la clase {c.name}", c)
+
+    def perform_update(self, serializer):
+        c = serializer.save()
+        audit(self.request, "class.update", f"Editó la clase {c.name}", c)
+
+    def perform_destroy(self, instance):
+        audit(self.request, "class.delete", f"Borró la clase {instance.name}", instance)
+        instance.delete()
 
     @action(detail=False, methods=["get"])
     def week(self, request):
@@ -92,7 +109,7 @@ class BookingViewSet(GymModelViewSet):
         booking.save(update_fields=["status", "updated_at"])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=True, methods=["post"], permission_classes=[IsGymStaff])
+    @action(detail=True, methods=["post"], permission_classes=[HasPerm("classes.manage")])
     def attend(self, request, pk=None):
         booking = self.get_object()
         booking.status = ClassBooking.Status.ATTENDED

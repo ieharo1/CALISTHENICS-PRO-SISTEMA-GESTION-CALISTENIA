@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from django.db.models import Case, CharField, DateField, OuterRef, Q, Subquery, Value, When
+from django.db.models import BooleanField, Case, CharField, DateField, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 
 from .models import Subscription
@@ -25,6 +25,7 @@ def annotate_membership_status(queryset, notice_days=7, today=None):
     qs = queryset.annotate(
         membership_end=Subquery(latest.values("end_date")[:1], output_field=DateField()),
         membership_state=Subquery(latest.values("status")[:1], output_field=CharField()),
+        latest_plan_vip=Subquery(latest.values("plan__is_vip")[:1], output_field=BooleanField()),
     )
     soon = today + timedelta(days=notice_days)
     return qs.annotate(
@@ -35,7 +36,12 @@ def annotate_membership_status(queryset, notice_days=7, today=None):
             When(membership_end__lte=soon, then=Value("expiring")),
             default=Value("active"),
             output_field=CharField(),
-        )
+        ),
+        is_vip=Case(
+            When(Q(latest_plan_vip=True) & Q(membership_end__gte=today), then=Value(True)),
+            default=Value(False),
+            output_field=BooleanField(),
+        ),
     )
 
 

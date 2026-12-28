@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from apps.core.serializers import GymScopedPrimaryKeyField
-from apps.gyms.models import GymMember
+from apps.gyms.models import Branch, GymMember
 from apps.memberships.serializers import MemberMiniSerializer
 
 from .models import ClassBooking, GymClass
@@ -13,12 +13,14 @@ class GymClassSerializer(serializers.ModelSerializer):
         source="trainer", queryset=GymMember.objects.filter(role__in=GymMember.STAFF_ROLES), required=False, allow_null=True, write_only=True
     )
     weekday_display = serializers.CharField(source="get_weekday_display", read_only=True)
+    branch_id = GymScopedPrimaryKeyField(source="branch", queryset=Branch.objects.all(), required=False, allow_null=True)
+    branch_name = serializers.CharField(source="branch.name", read_only=True, default=None)
 
     class Meta:
         model = GymClass
         fields = [
             "id", "name", "description", "trainer", "trainer_id", "weekday", "weekday_display", "start_time",
-            "duration_minutes", "capacity", "room", "color", "is_active",
+            "duration_minutes", "capacity", "room", "color", "is_active", "branch_id", "branch_name",
         ]
 
 

@@ -9,7 +9,7 @@ from rest_framework import serializers
 from apps.core.serializers import GymScopedPrimaryKeyField
 from apps.memberships.selectors import MEMBER_STATUSES
 
-from .models import Gym, GymMember, Invitation
+from .models import Branch, Gym, GymMember, Invitation
 
 User = get_user_model()
 PLACEHOLDER_DOMAIN = "sin-correo.local"
@@ -41,13 +41,44 @@ class GymSettingsSerializer(serializers.ModelSerializer):
         return value
 
 
+class BranchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Branch
+        fields = ["id", "name", "address", "city", "phone", "opening_hours", "capacity", "color", "is_main", "is_active"]
+
+    def validate_name(self, value):
+        gym = self.context["gym"]
+        qs = Branch.objects.filter(gym=gym, name__iexact=value.strip())
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Ya hay una sede con ese nombre.")
+        return value.strip()
+
+
 class MyMembershipSerializer(serializers.ModelSerializer):
     gym = GymPublicSerializer(read_only=True)
     role_display = serializers.CharField(source="get_role_display", read_only=True)
+    permissions = serializers.SerializerMethodField()
+    branches = serializers.SerializerMethodField()
+    home_branch = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = GymMember
-        fields = ["id", "role", "role_display", "code", "gym"]
+        fields = ["id", "role", "role_display", "code", "gym", "permissions", "branches", "home_branch"]
+
+    def get_permissions(self, obj):
+        from apps.core.access import perms_for
+
+        return sorted(perms_for(obj))
+
+    def get_branches(self, obj):
+        """Sedes que esta persona puede elegir (para el socio, todas las activas)."""
+        qs = obj.gym.branches.filter(is_active=True)
+        allowed = obj.allowed_branch_ids()
+        if allowed is not None:
+            qs = qs.filter(id__in=allowed)
+        return [{"id": b.id, "name": b.name, "color": b.color, "is_main": b.is_main} for b in qs]
 
 
 class PersonSerializer(serializers.ModelSerializer):
@@ -79,10 +110,18 @@ class TrainerMiniSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "initials", "role"]
 
 
+class BranchMiniSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Branch
+        fields = ["id", "name", "color"]
+
+
 class MemberListSerializer(serializers.ModelSerializer):
     user = PersonSerializer(read_only=True)
     role_display = serializers.CharField(source="get_role_display", read_only=True)
     trainer = TrainerMiniSerializer(read_only=True)
+    home_branch = BranchMiniSerializer(read_only=True)
+    is_vip = serializers.BooleanField(read_only=True, default=False)
     membership_status = serializers.CharField(read_only=True, default="none")
     membership_status_display = serializers.SerializerMethodField()
     membership_end = serializers.DateField(read_only=True, default=None)
@@ -90,8 +129,8 @@ class MemberListSerializer(serializers.ModelSerializer):
     class Meta:
         model = GymMember
         fields = [
-            "id", "code", "role", "role_display", "is_active", "joined_on", "user", "trainer",
-            "membership_status", "membership_status_display", "membership_end",
+            "id", "code", "role", "role_display", "is_active", "joined_on", "user", "trainer", "home_branch",
+            "membership_status", "membership_status_display", "membership_end", "is_vip",
         ]
 
     def get_membership_status_display(self, obj):
@@ -106,14 +145,35 @@ class MemberDetailSerializer(MemberListSerializer):
     last_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
     phone = serializers.CharField(write_only=True, required=False, allow_blank=True)
     email = serializers.EmailField(write_only=True, required=False, allow_blank=True)
+    home_branch_id = GymScopedPrimaryKeyField(
+        source="home_branch", queryset=Branch.objects.all(), required=False, allow_null=True, write_only=True
+    )
+    branch_ids = GymScopedPrimaryKeyField(
+        source="branches", queryset=Branch.objects.all(), many=True, required=False, write_only=True
+    )
+    branches = BranchMiniSerializer(many=True, read_only=True)
+    bmi = serializers.SerializerMethodField()
+    age = serializers.SerializerMethodField()
 
     class Meta(MemberListSerializer.Meta):
         fields = MemberListSerializer.Meta.fields + [
             "birth_date", "gender", "id_number", "emergency_contact", "emergency_phone", "medical_notes",
             "goals", "notes", "weight_goal_kg", "weekly_goal", "trainer_id", "first_name", "last_name",
-            "phone", "email", "created_at",
+            "phone", "email", "created_at", "home_branch_id", "branch_ids", "branches", "height_cm", "bmi", "age",
         ]
         read_only_fields = ["code", "created_at"]
+
+    def get_bmi(self, obj):
+        from apps.nutrition.services import bmi, bmi_category
+
+        last = obj.measurements.exclude(weight_kg__isnull=True).order_by("-date", "-id").first()
+        value = bmi(last.weight_kg if last else None, obj.height_cm)
+        return {"value": value, "category": bmi_category(value), "weight": float(last.weight_kg) if last else None} if value else None
+
+    def get_age(self, obj):
+        from apps.nutrition.services import age_on
+
+        return age_on(obj.birth_date)
 
     def validate_role(self, role):
         request = self.context["request"]
@@ -158,7 +218,10 @@ class MemberDetailSerializer(MemberListSerializer):
                 last_name=user_data.get("last_name", ""),
                 phone=user_data.get("phone", ""),
             )
+        branches = data.pop("branches", None)
         member = GymMember.objects.create(user=user, **data)
+        if branches:
+            member.branches.set(branches)
         if email and not user.has_usable_password():
             Invitation.objects.create(member=member, created_by=self.context["request"].user)
         return member

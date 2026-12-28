@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { AlertOctagon, CheckCircle2, LogIn, ScanLine, ShieldAlert } from 'lucide-react'
+import { AlertOctagon, CheckCircle2, Crown, LogIn, QrCode, ScanLine, ShieldAlert } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi, useDebounced } from '../../lib/useApi'
 import { MEMBER_STATUS, time } from '../../lib/format'
-import { useRole } from '../../store/session'
+import { useBranch, useCan } from '../../store/session'
+import QrScanner from '../../components/QrScanner'
 import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader } from '../../components/ui'
 import SellMembership from '../../components/SellMembership'
 
 export default function FrontDesk() {
-  const { isManager } = useRole()
+  const can = useCan()
+  const { branch, branches } = useBranch()
+  const deskBranch = branch || branches.find((b) => b.is_main) || branches[0]
+  const [scanning, setScanning] = useState(false)
   const [query, setQuery] = useState('')
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -18,7 +22,8 @@ export default function FrontDesk() {
   const input = useRef(null)
   const q = useDebounced(query, 250)
   const isCode = /^\d+$/.test(query.trim())
-  const { data: matches } = useApi(q && !/^\d+$/.test(q) ? '/gym/members/' : null, { search: q, page_size: 6 })
+  const isQr = query.trim().includes(':')
+  const { data: matches } = useApi(q && !/^\d+$/.test(q) && !q.includes(':') ? '/gym/members/' : null, { search: q, page_size: 6 })
   const { data: today, reload } = useApi('/checkins/today/')
 
   useEffect(() => input.current?.focus(), [])
@@ -33,7 +38,8 @@ export default function FrontDesk() {
       reload()
     } catch (e) {
       const body = e.response?.data
-      if (e.response?.status === 409) setResult({ ok: false, message: body.message, reason: body.reason, member: body.member, payload })
+      if (e.response?.status === 400 && body?.reason === 'bad_qr') setResult({ ok: false, message: body.message, reason: 'bad_qr' })
+      else if (e.response?.status === 409) setResult({ ok: false, message: body.message, reason: body.reason, member: body.member, payload })
       else toast.error(errorMessage(e))
     } finally {
       setBusy(false)
@@ -43,14 +49,16 @@ export default function FrontDesk() {
 
   const submit = (e) => {
     e.preventDefault()
-    if (isCode) checkIn({ code: query.trim() })
+    if (isQr) checkIn({ qr: query.trim() })
+    else if (isCode) checkIn({ code: query.trim() })
     else if (matches?.results.length === 1) checkIn({ member_id: matches.results[0].id })
   }
 
   return (
     <div>
-      <PageHeader title="Recepción" subtitle="Escribe el código del socio o busca por nombre. El sistema revisa su membresía al instante." />
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <PageHeader title="Recepción" subtitle={`${deskBranch ? `${deskBranch.name}. ` : ''}Escanea el pase, escribe el código o busca por nombre. El sistema revisa la membresía al instante.`}
+        actions={<Button size="lg" icon={QrCode} onClick={() => setScanning(true)}>Escanear pase</Button>} />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
           <Card className="relative overflow-hidden">
             <div className="glow-brand absolute inset-0" />
@@ -60,19 +68,19 @@ export default function FrontDesk() {
                 <div className="relative flex-1">
                   <ScanLine className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-brand" />
                   <input ref={input} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ej. 1024 o Valeria"
-                    className="input h-14 pl-12 font-display text-xl tracking-wide" />
+                    className="input h-14 pl-12 text-lg" />
                 </div>
                 <Button type="submit" size="lg" className="h-14" icon={LogIn} loading={busy} disabled={!query.trim()}>Registrar</Button>
               </div>
             </form>
             {!isCode && matches?.results.length > 0 && (
-              <ul className="relative mt-3 divide-y divide-ink-800 rounded-xl border border-ink-800 bg-ink-900">
+              <ul className="relative mt-3 divide-y divide-white/[0.05] rounded-xl bg-ink-950/40 ring-1 ring-white/[0.06]">
                 {matches.results.map((m) => {
                   const st = MEMBER_STATUS[m.membership_status]
                   return (
                     <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
                       <Avatar name={m.user.full_name} initials={m.user.initials} size="sm" />
-                      <span className="flex-1"><span className="block text-sm font-medium text-white">{m.user.full_name}</span><span className="font-mono text-xs text-ink-500">#{m.code}</span></span>
+                      <span className="flex-1"><span className="block text-sm font-medium text-white">{m.user.full_name}</span><span className="text-xs text-ink-500">Socio {m.code}{m.home_branch ? ` · ${m.home_branch.name}` : ''}</span></span>
                       <Badge tone={st.tone}>{st.label}</Badge>
                       <Button size="sm" onClick={() => checkIn({ member_id: m.id })}>Entrada</Button>
                     </li>
@@ -83,12 +91,12 @@ export default function FrontDesk() {
           </Card>
 
           {result && (
-            <Card className={result.ok ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-red-500/40 bg-red-500/5'}>
+            <Card className={result.ok ? '!border-emerald-500/40 bg-emerald-500/[0.06]' : '!border-red-500/40 bg-red-500/[0.06]'}>
               {result.ok ? (
                 <div className="flex items-center gap-4">
                   <CheckCircle2 className="h-12 w-12 shrink-0 text-emerald-400" />
                   <div className="flex-1">
-                    <p className="font-display text-2xl font-semibold text-white">{result.data.member.name}</p>
+                    <p className="flex items-center gap-2 font-display text-[32px] font-bold leading-none text-white">{result.data.member.name}{result.data.member.is_vip && <span className="flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 font-sans text-xs font-bold text-ink-950"><Crown className="h-3 w-3" />VIP</span>}</p>
                     <p className="text-sm text-emerald-200">
                       Puede pasar{result.data.subscription ? ` · ${result.data.subscription.plan.name}, ${result.data.subscription.days_left} días restantes` : ''}
                       {result.data.subscription?.visits_limit ? ` · visita ${result.data.subscription.visits_used} de ${result.data.subscription.visits_limit}` : ''}
@@ -101,13 +109,13 @@ export default function FrontDesk() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   {result.reason === 'not_found' ? <AlertOctagon className="h-12 w-12 text-red-400" /> : <ShieldAlert className="h-12 w-12 shrink-0 text-red-400" />}
                   <div className="flex-1">
-                    <p className="font-display text-2xl font-semibold text-white">{result.member?.name || 'Acceso denegado'}</p>
+                    <p className="font-display text-[32px] font-bold leading-none text-white">{result.member?.name || 'Acceso denegado'}</p>
                     <p className="text-sm text-red-200">{result.message}</p>
                   </div>
-                  {isManager && result.member && (
+                  {result.member && (can('memberships.sell') || can('checkin.force')) && (
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => setSelling(result.member)}>Vender membresía</Button>
-                      <Button size="sm" variant="secondary" onClick={() => checkIn(result.payload, true)}>Dejar pasar</Button>
+                      {can('memberships.sell') && <Button size="sm" onClick={() => setSelling(result.member)}>Vender membresía</Button>}
+                      {can('checkin.force') && <Button size="sm" variant="secondary" onClick={() => checkIn(result.payload, true)}>Dejar pasar</Button>}
                     </div>
                   )}
                 </div>
@@ -122,9 +130,9 @@ export default function FrontDesk() {
             <ul className="max-h-[560px] space-y-1 overflow-y-auto pr-1">
               {today.results.map((c) => (
                 <li key={c.id}>
-                  <Link to={`/socios/${c.member.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-ink-850">
+                  <Link to={`/socios/${c.member.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/[0.04]">
                     <Avatar name={c.member.name} initials={c.member.initials} size="sm" />
-                    <span className="flex-1"><span className="block text-sm text-white">{c.member.name}</span><span className="text-xs text-ink-500">{c.source_display}</span></span>
+                    <span className="flex-1"><span className="block text-sm text-white">{c.member.name}</span><span className="text-xs text-ink-500">{c.source_display}{c.branch_name && !branch ? ` · ${c.branch_name}` : ''}{c.forced ? ' · sin membresía' : ''}</span></span>
                     <span className="num text-lg text-ink-100">{time(c.checked_in_at)}</span>
                   </Link>
                 </li>
@@ -133,6 +141,7 @@ export default function FrontDesk() {
           ) : <Empty icon={LogIn} title="Todavía nadie ha entrado hoy" />}
         </Card>
       </div>
+      <QrScanner open={scanning} onClose={() => setScanning(false)} onCode={(code) => { setScanning(false); checkIn({ qr: code }) }} />
       {selling && <SellMembership open member={selling} onClose={() => setSelling(null)} onDone={() => { setResult(null); checkIn({ member_id: selling.id }) }} />}
     </div>
   )

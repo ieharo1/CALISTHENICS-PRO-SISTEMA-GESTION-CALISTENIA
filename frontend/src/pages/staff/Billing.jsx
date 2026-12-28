@@ -1,21 +1,25 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { CreditCard, Pencil, Plus, Receipt, Wallet } from 'lucide-react'
+import { CreditCard, Crown, MapPin, Pencil, Plus, Receipt, Wallet } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { date, money, PAYMENT_STATUS } from '../../lib/format'
-import { useMembership } from '../../store/session'
+import { useBranch, useCan, useMembership } from '../../store/session'
 import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Pagination, Stat, Tabs, Textarea, Toggle } from '../../components/ui'
 
 const COLORS = ['#F97316', '#22C55E', '#A855F7', '#06B6D4', '#EAB308', '#EF4444', '#3B82F6', '#EC4899']
 
 function PlanModal({ plan, onClose, onSaved }) {
-  const [form, setForm] = useState(plan || { name: '', description: '', price: '', duration_days: 30, visits_limit: '', includes_classes: true, color: COLORS[0], is_active: true })
+  const [form, setForm] = useState(plan ? { ...plan, branch_ids: plan.branch_ids || [] } : { name: '', description: '', price: '', duration_days: 30, visits_limit: '', includes_classes: true, color: COLORS[0], is_active: true, branch_ids: [], is_vip: false, perks: '' })
   const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState({})
+  const { branches } = useBranch()
+  const toggleBranch = (id) => setForm({ ...form, branch_ids: form.branch_ids.includes(id) ? form.branch_ids.filter((x) => x !== id) : [...form.branch_ids, id] })
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
   const submit = async () => {
     setSaving(true)
+    setErrors({})
     try {
       const body = { ...form, visits_limit: form.visits_limit || null }
       if (plan) await api.patch(`/plans/${plan.id}/`, body)
@@ -24,6 +28,7 @@ function PlanModal({ plan, onClose, onSaved }) {
       onSaved()
       onClose()
     } catch (e) {
+      setErrors(e.response?.data?.details || {})
       toast.error(errorMessage(e))
     } finally {
       setSaving(false)
@@ -32,9 +37,9 @@ function PlanModal({ plan, onClose, onSaved }) {
   return (
     <Modal open onClose={onClose} title={plan ? 'Editar plan' : 'Nuevo plan'} footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button onClick={submit} loading={saving}>Guardar</Button></>}>
       <div className="space-y-4">
-        <Field label="Nombre"><Input value={form.name} onChange={set('name')} placeholder="Ej. Mensual estudiante" /></Field>
+        <Field label="Nombre" error={errors.name?.[0]}><Input value={form.name} onChange={set('name')} placeholder="Ej. Mensual estudiante" /></Field>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Precio"><Input type="number" step="0.01" min="0" value={form.price} onChange={set('price')} /></Field>
+          <Field label="Precio" error={errors.price?.[0]}><Input type="number" step="0.01" min="0" value={form.price} onChange={set('price')} /></Field>
           <Field label="Duración (días)"><Input type="number" min="1" value={form.duration_days} onChange={set('duration_days')} /></Field>
           <Field label="Visitas" hint="Vacío = ilimitado"><Input type="number" min="1" value={form.visits_limit ?? ''} onChange={set('visits_limit')} /></Field>
         </div>
@@ -47,7 +52,20 @@ function PlanModal({ plan, onClose, onSaved }) {
             ))}
           </div>
         </div>
+        {branches.length > 1 && (
+          <div>
+            <span className="label">Sedes donde vale</span>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setForm({ ...form, branch_ids: [] })} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${form.branch_ids.length === 0 ? 'bg-ink-100 text-ink-950' : 'bg-white/[0.05] text-ink-400 hover:text-white'}`}>Todas</button>
+              {branches.map((b) => (
+                <button key={b.id} type="button" onClick={() => toggleBranch(b.id)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${form.branch_ids.includes(b.id) ? 'bg-ink-100 text-ink-950' : 'bg-white/[0.05] text-ink-400 hover:text-white'}`}>{b.name}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <Toggle checked={form.includes_classes} onChange={(v) => setForm({ ...form, includes_classes: v })} label="Incluye clases grupales" />
+        <Toggle checked={form.is_vip} onChange={(v) => setForm({ ...form, is_vip: v })} label="Plan VIP" description="El socio ve su pase dorado y recepción lo reconoce al entrar." />
+        {form.is_vip && <Field label="Beneficios VIP" hint="Uno por línea. Se muestran al socio."><Textarea rows={3} value={form.perks} onChange={set('perks')} placeholder={'Toalla y casillero\nInvitado gratis al mes\nReserva de clases 48 h antes'} /></Field>}
         <Toggle checked={form.is_active} onChange={(v) => setForm({ ...form, is_active: v })} label="A la venta" description="Si lo apagas, no aparece al vender." />
       </div>
     </Modal>
@@ -55,21 +73,24 @@ function PlanModal({ plan, onClose, onSaved }) {
 }
 
 function Plans({ currency }) {
+  const can = useCan()
   const { data, reload } = useApi('/plans/')
   const [editing, setEditing] = useState(null)
   return (
     <>
-      <div className="mb-4 flex justify-end"><Button icon={Plus} onClick={() => setEditing({})}>Nuevo plan</Button></div>
+      {can('plans.manage') && <div className="mb-4 flex justify-end"><Button icon={Plus} onClick={() => setEditing({})}>Nuevo plan</Button></div>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {(data || []).map((p) => (
           <Card key={p.id} className={!p.is_active ? 'opacity-60' : ''}>
             <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full" style={{ background: p.color }} /><h3 className="font-semibold text-white">{p.name}</h3></div>
-              <button onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-800 hover:text-white" aria-label="Editar plan"><Pencil className="h-4 w-4" /></button>
+              <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full" style={{ background: p.color }} /><h3 className="font-semibold text-white">{p.name}</h3>{p.is_vip && <span className="flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-ink-950"><Crown className="h-3 w-3" />VIP</span>}</div>
+              {can('plans.manage') && <button onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-500 hover:bg-white/[0.06] hover:text-white" aria-label="Editar plan"><Pencil className="h-4 w-4" /></button>}
             </div>
-            <p className="mt-3 font-display text-3xl font-semibold text-white">{money(p.price, currency)}</p>
+            <p className="kpi mt-3">{money(p.price, currency)}</p>
             <p className="text-sm text-ink-400">{p.duration_days} días · {p.visits_limit ? `${p.visits_limit} visitas` : 'acceso libre'}</p>
             {p.description && <p className="mt-3 text-sm text-ink-400">{p.description}</p>}
+            {p.perks_list?.length > 0 && <ul className="mt-3 space-y-1 text-sm text-amber-100/90">{p.perks_list.map((x) => <li key={x} className="flex gap-2"><Crown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />{x}</li>)}</ul>}
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-500"><MapPin className="h-3.5 w-3.5" />{p.branch_names?.length ? `Vale en ${p.branch_names.join(', ')}` : 'Vale en todas las sedes'}</p>
             <div className="mt-4 flex items-center gap-2">
               <Badge tone="brand">{p.active_subscriptions} activas</Badge>
               {!p.is_active && <Badge>Fuera de venta</Badge>}
@@ -157,11 +178,12 @@ function Payments({ currency }) {
 
 export default function Billing() {
   const [tab, setTab] = useState('plans')
+  const can = useCan()
   const currency = useMembership()?.gym.currency || 'USD'
   return (
     <div>
       <PageHeader title="Membresías y pagos" subtitle="Planes a la venta, membresías vendidas y caja. Los cobros se registran a mano: el sistema no cobra tarjetas." />
-      <Tabs className="mb-5" value={tab} onChange={setTab} tabs={[{ value: 'plans', label: 'Planes' }, { value: 'sales', label: 'Membresías vendidas' }, { value: 'payments', label: 'Pagos' }]} />
+      <Tabs className="mb-5" value={tab} onChange={setTab} tabs={[{ value: 'plans', label: 'Planes' }, { value: 'sales', label: 'Membresías vendidas' }, can('payments.view') && { value: 'payments', label: 'Pagos' }].filter(Boolean)} />
       {tab === 'plans' && <Plans currency={currency} />}
       {tab === 'sales' && <Sales currency={currency} />}
       {tab === 'payments' && <Payments currency={currency} />}

@@ -12,6 +12,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 from apps.gyms.models import GymMember
 
 GYM_HEADER = "HTTP_X_GYM_ID"
+BRANCH_HEADER = "HTTP_X_BRANCH_ID"
 
 
 def resolve_membership(request):
@@ -46,6 +47,7 @@ class GymScopedMixin:
     gym = None
     membership = None
     role = None
+    branch = None
 
     def initial(self, request, *args, **kwargs):
         # Se resuelve el gimnasio antes de revisar permisos, que dependen del rol.
@@ -60,10 +62,43 @@ class GymScopedMixin:
             self.role = self.membership.role
             request.gym = self.gym
             request.membership = self.membership
+            self.branch = self._resolve_branch(request)
+            request.branch = self.branch
             try:
                 timezone.activate(zoneinfo.ZoneInfo(self.gym.timezone))
             except Exception:  # zona horaria inválida: se usa la del servidor
                 timezone.deactivate()
+
+    def _resolve_branch(self, request):
+        """Sede elegida con la cabecera ``X-Branch-ID`` (o ``?branch=``). Sin sede: todas las permitidas."""
+        from apps.gyms.models import Branch
+
+        raw = request.META.get(BRANCH_HEADER) or request.query_params.get("branch")
+        if not raw or raw in ("all", "0"):
+            return None
+        try:
+            branch = Branch.objects.get(pk=int(raw), gym=self.gym)
+        except (ValueError, TypeError, Branch.DoesNotExist):
+            raise NotFound("Sede no válida.")
+        allowed = self.membership.allowed_branch_ids()
+        if allowed is not None and branch.id not in allowed:
+            raise PermissionDenied("No trabajas en esta sede.")
+        return branch
+
+    def filter_by_branch(self, qs, field="branch", include_unassigned=False):
+        """Limita a la sede elegida o, si no hay, a las sedes que la persona del equipo puede ver."""
+        from django.db.models import Q
+
+        if self.branch is not None:
+            cond = Q(**{field: self.branch})
+        else:
+            allowed = self.membership.allowed_branch_ids() if self.membership else None
+            if allowed is None:
+                return qs
+            cond = Q(**{f"{field}__in": allowed})
+        if include_unassigned:
+            cond |= Q(**{f"{field}__isnull": True})
+        return qs.filter(cond)
 
     def finalize_response(self, request, response, *args, **kwargs):
         timezone.deactivate()

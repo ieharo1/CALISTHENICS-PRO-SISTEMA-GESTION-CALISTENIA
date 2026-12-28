@@ -15,7 +15,9 @@ from django.utils import timezone
 
 from apps.attendance.models import CheckIn
 from apps.classes.models import ClassBooking, GymClass
-from apps.gyms.models import Gym, GymMember
+from apps.core.models import AuditLog
+from apps.gyms.models import Branch, Gym, GymMember
+from apps.nutrition.models import Meal, NutritionPlan
 from apps.gyms.services import create_gym_with_owner
 from apps.memberships.models import Payment, Plan, Subscription
 from apps.progress.models import BodyMeasurement
@@ -114,9 +116,23 @@ class Command(BaseCommand):
         owner_m.joined_on = today - timedelta(days=400)
         owner_m.save()
 
-        admin = GymMember.objects.create(gym=gym, user=self._user("recepcion@demo.com", "Karla", "Ruiz", "0987654321"), role="admin", joined_on=today - timedelta(days=300))
+        # Dos sedes: la principal en La Carolina y una segunda en Cumbayá
+        carolina = Branch.objects.get(gym=gym, is_main=True)
+        carolina.name, carolina.address, carolina.city = "La Carolina", "Av. República de El Salvador N34-12", "Quito"
+        carolina.phone, carolina.opening_hours, carolina.capacity, carolina.color = "02 600 1234", "Lun a Vie 6:00 a 22:00 · Sáb y Dom 8:00 a 14:00", 120, "#F97316"
+        carolina.save()
+        cumbaya = Branch.objects.create(gym=gym, name="Cumbayá", address="Av. Interoceánica km 12, Plaza del Rancho", city="Quito",
+                                        phone="02 289 5566", opening_hours="Lun a Vie 6:00 a 21:00 · Sáb 8:00 a 13:00", capacity=80, color="#22C55E")
+        branches = [carolina, cumbaya]
+
+        admin = GymMember.objects.create(gym=gym, user=self._user("recepcion@demo.com", "Karla", "Ruiz", "0987654321"), role="reception", joined_on=today - timedelta(days=300))
+        admin.branches.set([carolina])
+        reception2 = GymMember.objects.create(gym=gym, user=self._user("recepcion.cumbaya@demo.com", "Pedro", "Lasso", "0983334455"), role="reception", joined_on=today - timedelta(days=90))
+        reception2.branches.set([cumbaya])
+        GymMember.objects.create(gym=gym, user=self._user("admin@demo.com", "Sofía", "Andrade", "0986667788"), role="admin", joined_on=today - timedelta(days=360))
         coach1 = GymMember.objects.create(gym=gym, user=self._user("entrenador@demo.com", "Diego", "Benítez", "0981112233"), role="trainer", joined_on=today - timedelta(days=380))
         coach2 = GymMember.objects.create(gym=gym, user=self._user("coach.maria@demo.com", "María", "Castillo", "0984445566"), role="trainer", joined_on=today - timedelta(days=200))
+        coach2.branches.set([cumbaya])
         coaches = [coach1, coach2]
 
         plans = {p.name: p for p in Plan.objects.filter(gym=gym)}
@@ -125,11 +141,19 @@ class Command(BaseCommand):
         Plan.objects.filter(pk=plans["Anual"].pk).update(color="#A855F7")
         Plan.objects.filter(pk=plans["Pase diario"].pk).update(color="#06B6D4")
         plans["Pack 12 clases"] = Plan.objects.create(gym=gym, name="Pack 12 clases", price=Decimal("45.00"), duration_days=45, visits_limit=12, color="#EAB308", order=4, description="Doce visitas para usar en 45 días.")
+        vip = Plan.objects.create(gym=gym, name="VIP Black", price=Decimal("95.00"), duration_days=30, color="#FBBF24", order=5, is_vip=True,
+                                  description="Todo incluido en las dos sedes.",
+                                  perks="Toalla y casillero propio\nUn invitado gratis al mes\nReserva de clases 48 horas antes\nEvaluación con nutrición cada mes")
+        local = Plan.objects.create(gym=gym, name="Mensual Cumbayá", price=Decimal("25.00"), duration_days=30, color="#14B8A6", order=6,
+                                    description="Solo para la sede Cumbayá.")
+        local.branches.set([cumbaya])
         plans = {p.name: p for p in Plan.objects.filter(gym=gym)}
 
-        for name, weekday, start, duration, cap, color in CLASSES:
+        for i, (name, weekday, start, duration, cap, color) in enumerate(CLASSES):
+            branch = carolina if i % 3 != 2 else cumbaya
             GymClass.objects.create(gym=gym, name=name, weekday=weekday, start_time=time.fromisoformat(start), duration_minutes=duration,
-                                    capacity=cap, color=color, trainer=rng.choice(coaches), room=rng.choice(["Sala 1", "Zona de barras", "Sala 2"]))
+                                    capacity=cap, color=color, trainer=coach2 if branch == cumbaya else rng.choice(coaches), branch=branch,
+                                    room=rng.choice(["Sala 1", "Zona de barras", "Sala 2"]))
 
         # la rutina de la socia demo se corre para que siempre haya un entreno "de hoy"
         routines = [self._routine(gym, coach1, data, shift=today.weekday() if i == 1 else 0) for i, data in enumerate(ROUTINES)]
@@ -139,7 +163,7 @@ class Command(BaseCommand):
             gym=gym, user=self._user("socio@demo.com", "Valeria", "Montalvo", "0995556677"), role="member", trainer=coach1,
             joined_on=today - timedelta(days=150), birth_date=today.replace(year=today.year - 27), gender="female",
             goals="Lograr 10 dominadas seguidas y bajar a 62 kg.", weight_goal_kg=Decimal("62.0"), weekly_goal=4,
-            emergency_contact="Jorge Montalvo", emergency_phone="0991110000",
+            emergency_contact="Jorge Montalvo", emergency_phone="0991110000", home_branch=carolina, height_cm=Decimal("165.0"),
         )
         self._sell(gym, star, plans["Trimestral"], today - timedelta(days=150), owner, rng, paid=True)
         self._sell(gym, star, plans["Trimestral"], today - timedelta(days=60), owner, rng, paid=True)
@@ -154,13 +178,17 @@ class Command(BaseCommand):
                     break
             joined = today - timedelta(days=rng.randint(3, 330))
             email = f"{fn.lower()}.{ln.lower()}{i}@correo.com".replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u")
+            gender = rng.choice(["female", "male"])
+            home = carolina if rng.random() < 0.6 else cumbaya
             m = GymMember.objects.create(
                 gym=gym, user=self._user(email, fn, ln, f"09{rng.randint(10000000, 99999999)}"), role="member",
-                trainer=rng.choice(coaches + [None]), joined_on=joined, gender=rng.choice(["female", "male"]),
+                trainer=rng.choice(coaches + [None]), joined_on=joined, gender=gender, home_branch=home,
                 weekly_goal=rng.choice([2, 3, 3, 4, 5]),
+                height_cm=Decimal(str(rng.randint(152, 172) if gender == "female" else rng.randint(165, 190))),
+                birth_date=today.replace(year=today.year - rng.randint(19, 52), day=min(today.day, 28)) - timedelta(days=rng.randint(0, 300)),
             )
             members.append(m)
-            self._history(gym, m, plans, joined, today, owner, rng)
+            self._history(gym, m, plans, joined, today, owner, rng, home=home, vip=vip if i % 9 == 0 else None, local=local)
 
         # Asistencias de los últimos 60 días con horas pico realistas
         hours = [6, 6, 7, 7, 7, 8, 9, 12, 13, 17, 18, 18, 18, 19, 19, 19, 20, 20, 21]
@@ -177,7 +205,12 @@ class Command(BaseCommand):
                 at = timezone.make_aware(datetime.combine(day, time(rng.choice(hours), rng.randint(0, 59))))
                 if at > timezone.now():
                     continue
-                CheckIn.objects.create(gym=gym, member=m, checked_in_at=at, source=rng.choice(["desk", "desk", "app"]), recorded_by=admin.user)
+                where = m.home_branch
+                sub = m.subscriptions.filter(start_date__lte=day, end_date__gte=day).exclude(status="cancelled").first()
+                if rng.random() < 0.12 and not sub.plan.branches.exists():
+                    where = cumbaya if where == carolina else carolina
+                CheckIn.objects.create(gym=gym, member=m, checked_in_at=at, branch=where, source=rng.choice(["desk", "qr", "qr", "app"]),
+                                       recorded_by=admin.user if where == carolina else reception2.user)
 
         # Reservas de clases de esta semana
         monday = today - timedelta(days=today.weekday())
@@ -192,6 +225,10 @@ class Command(BaseCommand):
                                          notes="Valeria, sube 2,5 kg cuando completes todas las series con buena técnica. ¡Vamos por esas 10 dominadas!")
         self._train(star, routines[1], today, rng, weeks=12, base_weight=1.0)
         self._weights(gym, star, today, rng, start=68.4, end=64.1, days=150)
+        self._nutrition(gym, star, coach1, "lose", 1750)
+        for m in members[1:9]:
+            self._nutrition(gym, m, rng.choice(coaches), rng.choice(["lose", "maintain", "gain"]), rng.choice([1900, 2200, 2500, 2800]))
+        self._audit(gym, owner, admin, reception2, members, carolina, cumbaya, rng)
         for m in members[1:14]:
             r = rng.choice(routines)
             RoutineAssignment.objects.create(gym=gym, routine=r, member=m, assigned_by=rng.choice(coaches).user, start_date=today - timedelta(days=rng.randint(10, 50)))
@@ -199,7 +236,8 @@ class Command(BaseCommand):
             self._weights(gym, m, today, rng, start=rng.uniform(62, 95), end=None, days=60)
 
         self.stdout.write(self.style.SUCCESS(
-            f"Gimnasio demo listo: {GYM_NAME}. Entra con dueno@demo.com, recepcion@demo.com, entrenador@demo.com "
+            f"Gimnasio demo listo: {GYM_NAME} (sedes La Carolina y Cumbayá). Entra con dueno@demo.com, admin@demo.com, "
+            f"recepcion@demo.com, recepcion.cumbaya@demo.com, entrenador@demo.com "
             f"o socio@demo.com y la contraseña {PASSWORD}. Código para socios: FUERZA"
         ))
 
@@ -225,17 +263,62 @@ class Command(BaseCommand):
                                           end_date=start + timedelta(days=plan.duration_days - 1), price=plan.price,
                                           visits_limit=plan.visits_limit, status=status, created_by=by)
         if paid:
-            Payment.objects.create(gym=gym, member=member, subscription=sub, amount=plan.price, paid_on=start,
+            Payment.objects.create(gym=gym, member=member, subscription=sub, amount=plan.price, paid_on=start, branch=member.home_branch,
                                    method=rng.choice(["cash", "transfer", "transfer", "card"]), recorded_by=by)
         elif rng.random() < 0.5:
             Payment.objects.create(gym=gym, member=member, subscription=sub, amount=(plan.price / 2).quantize(Decimal("0.01")),
-                                   paid_on=start, method="cash", recorded_by=by)
+                                   paid_on=start, method="cash", recorded_by=by, branch=member.home_branch)
         return sub
 
-    def _history(self, gym, member, plans, joined, today, by, rng):
+    def _nutrition(self, gym, member, coach, goal, calories):
+        protein = int(calories * (0.3 if goal != "gain" else 0.25) / 4)
+        fat = int(calories * 0.27 / 9)
+        carbs = int((calories - protein * 4 - fat * 9) / 4)
+        plan = NutritionPlan.objects.create(
+            gym=gym, member=member, created_by=coach, name={"lose": "Definición", "maintain": "Mantenimiento", "gain": "Volumen limpio"}[goal],
+            goal=goal, calories=calories, protein_g=protein, carbs_g=carbs, fat_g=fat, water_l=Decimal("2.5"),
+            start_date=timezone.localdate() - timedelta(days=21),
+            notes="Toma un vaso de agua antes de cada comida.\nPrioriza la proteína en cada plato.\nLos fines de semana puedes cambiar una comida por la que quieras.",
+        )
+        meals = [
+            ("Desayuno", "07:00", "2 huevos revueltos\n1 taza de avena con frutillas\nCafé sin azúcar", 0.25),
+            ("Media mañana", "10:30", "Yogur griego\nUn puñado de almendras", 0.1),
+            ("Almuerzo", "13:30", "Pechuga de pollo a la plancha (150 g)\nArroz integral (1 taza)\nEnsalada con aguacate", 0.3),
+            ("Antes de entrenar", "17:00", "Guineo\nTostada con mantequilla de maní", 0.1),
+            ("Cena", "20:00", "Tilapia o atún (150 g)\nVegetales al vapor\nPapa cocida mediana", 0.25),
+        ]
+        for i, (name, at, foods, share) in enumerate(meals):
+            Meal.objects.create(plan=plan, order=i, name=name, time=time.fromisoformat(at), foods=foods,
+                                calories=int(calories * share), protein_g=int(protein * share), carbs_g=int(carbs * share), fat_g=int(fat * share))
+
+    def _audit(self, gym, owner, reception, reception2, members, carolina, cumbaya, rng):
+        now = timezone.now()
+        rows = [
+            (owner, None, "settings.update", "Cambió los ajustes del gimnasio", {"opening_hours": ["Lun a Vie 6:00 a 21:00", "Lun a Vie 6:00 a 22:00"]}, 2900),
+            (owner, cumbaya, "branch.create", "Creó la sede Cumbayá", {}, 2800),
+            (owner, None, "plan.create", "Creó el plan VIP Black a 95.00", {}, 2700),
+            (owner, None, "permissions.update", "Cambió los permisos de los roles", {"trainer": {"agregados": ["news.manage"], "quitados": []}}, 2000),
+        ]
+        for m in members[1:12]:
+            br = m.home_branch
+            who = reception if br == carolina else reception2
+            rows.append((who.user if hasattr(who, "user") else who, br, "subscription.create", f"Vendió Mensual a {m.user.get_full_name()} por 30.00", {}, rng.randint(30, 1800)))
+            rows.append((who.user if hasattr(who, "user") else who, br, "payment.create", f"Registró un pago de 30.00 de {m.user.get_full_name()}", {}, rng.randint(30, 1800)))
+        for m in members[20:23]:
+            rows.append((owner, m.home_branch, "checkin.force", f"Dejó pasar a {m.user.get_full_name()} sin membresía vigente (No tiene una membresía vigente.)", {}, rng.randint(60, 600)))
+        rows.append((reception.user, carolina, "member.update", f"Editó la ficha de {members[0].user.get_full_name()}", {"phone": ["0995550000", "0995556677"]}, 300))
+        for actor, br, action, summary, changes, minutes in rows:
+            log = AuditLog.objects.create(gym=gym, branch=br, actor=actor, action=action, summary=summary, changes=changes)
+            AuditLog.objects.filter(pk=log.pk).update(created_at=now - timedelta(minutes=minutes))
+
+    def _history(self, gym, member, plans, joined, today, by, rng, home=None, vip=None, local=None):
         weights = [("Mensual", 6), ("Trimestral", 3), ("Anual", 1), ("Pack 12 clases", 1)]
         name = rng.choices([w[0] for w in weights], [w[1] for w in weights])[0]
         plan = plans[name]
+        if vip is not None:
+            plan = vip
+        elif local is not None and home is not None and home.name == "Cumbayá" and rng.random() < 0.35:
+            plan = local
         cursor = joined
         profile = rng.random()  # define si termina al día, por vencer o vencido
         while True:

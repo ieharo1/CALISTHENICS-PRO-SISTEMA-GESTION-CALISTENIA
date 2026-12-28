@@ -5,6 +5,7 @@ import { useSession } from '../store/session'
 /** Carga datos de la API y los recarga cuando cambian la ruta, los parámetros o el gimnasio activo. */
 export function useApi(url, params) {
   const gymId = useSession((s) => s.activeGymId)
+  const branchId = useSession((s) => s.activeBranchId)
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(Boolean(url))
@@ -25,7 +26,7 @@ export function useApi(url, params) {
     } finally {
       if (alive.current) setLoading(false)
     }
-  }, [url, key, gymId])
+  }, [url, key, gymId, branchId])
 
   useEffect(() => {
     alive.current = true

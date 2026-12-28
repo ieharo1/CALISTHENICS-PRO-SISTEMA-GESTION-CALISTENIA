@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import { homePathFor, useMembership, useRole, useSession } from './store/session'
+import { homePathFor, useCan, useMembership, useRole, useSession } from './store/session'
 import AppShell from './layouts/AppShell'
 import { PageLoader } from './components/ui'
 
@@ -20,6 +20,8 @@ const Routines = lazy(() => import('./pages/staff/Routines'))
 const RoutineEditor = lazy(() => import('./pages/staff/RoutineEditor'))
 const Team = lazy(() => import('./pages/staff/Team'))
 const GymSettings = lazy(() => import('./pages/staff/GymSettings'))
+const Reports = lazy(() => import('./pages/staff/Reports'))
+const AuditLog = lazy(() => import('./pages/staff/AuditLog'))
 
 const Home = lazy(() => import('./pages/member/Home'))
 const Workout = lazy(() => import('./pages/member/Workout'))
@@ -30,6 +32,8 @@ const MyClasses = lazy(() => import('./pages/member/MyClasses'))
 const MyMembership = lazy(() => import('./pages/member/MyMembership'))
 const MyRoutines = lazy(() => import('./pages/member/MyRoutines'))
 const StartWorkout = lazy(() => import('./pages/member/StartWorkout'))
+const Nutrition = lazy(() => import('./pages/member/Nutrition'))
+const MyPass = lazy(() => import('./pages/member/MyPass'))
 
 const Exercises = lazy(() => import('./pages/shared/Exercises'))
 const RoutineView = lazy(() => import('./pages/shared/RoutineView'))
@@ -46,6 +50,22 @@ function RequireAuth() {
 function RequireStaff() {
   const { isStaff, role } = useRole()
   return isStaff ? <Outlet /> : <Navigate to={homePathFor(role)} replace />
+}
+
+/** Pide al menos uno de los permisos; si no, muestra un aviso en lugar de una pantalla rota. */
+function RequirePerm({ any }) {
+  const can = useCan()
+  if (any.some((k) => can(k))) return <Outlet />
+  return <NoAccess />
+}
+
+function NoAccess() {
+  return (
+    <div className="bg-tread mx-auto mt-10 max-w-lg rounded-hero px-6 py-14 text-center ring-1 ring-white/[0.06]">
+      <p className="font-display text-4xl font-bold text-white">Esta sección no está en tu rol</p>
+      <p className="mt-2 text-ink-400">Si la necesitas, pídele al dueño del gimnasio que te dé el permiso en Ajustes.</p>
+    </div>
+  )
 }
 
 function PublicOnly({ children }) {
@@ -78,19 +98,39 @@ export default function App() {
             <Route path="/ejercicios" element={<Exercises />} />
             <Route path="/rutinas/:id" element={<RoutineView />} />
             <Route path="/perfil" element={<Profile />} />
+            <Route path="/nutricion" element={<Nutrition />} />
+            <Route path="/mi-pase" element={<MyPass />} />
 
             <Route element={<RequireStaff />}>
-              <Route path="/panel" element={<Dashboard />} />
-              <Route path="/socios" element={<Members />} />
-              <Route path="/socios/:id" element={<MemberDetail />} />
-              <Route path="/recepcion" element={<FrontDesk />} />
-              <Route path="/membresias" element={<Billing />} />
+              <Route element={<RequirePerm any={['reports.view']} />}>
+                <Route path="/panel" element={<Dashboard />} />
+                <Route path="/reportes" element={<Reports />} />
+              </Route>
+              <Route element={<RequirePerm any={['members.view']} />}>
+                <Route path="/socios" element={<Members />} />
+                <Route path="/socios/:id" element={<MemberDetail />} />
+              </Route>
+              <Route element={<RequirePerm any={['checkin.desk']} />}>
+                <Route path="/recepcion" element={<FrontDesk />} />
+              </Route>
+              <Route element={<RequirePerm any={['payments.view', 'plans.manage', 'memberships.sell']} />}>
+                <Route path="/membresias" element={<Billing />} />
+              </Route>
               <Route path="/clases" element={<Classes />} />
               <Route path="/rutinas" element={<Routines />} />
-              <Route path="/rutinas/nueva" element={<RoutineEditor />} />
-              <Route path="/rutinas/:id/editar" element={<RoutineEditor />} />
-              <Route path="/equipo" element={<Team />} />
-              <Route path="/ajustes" element={<GymSettings />} />
+              <Route element={<RequirePerm any={['routines.manage']} />}>
+                <Route path="/rutinas/nueva" element={<RoutineEditor />} />
+                <Route path="/rutinas/:id/editar" element={<RoutineEditor />} />
+              </Route>
+              <Route element={<RequirePerm any={['team.manage']} />}>
+                <Route path="/equipo" element={<Team />} />
+              </Route>
+              <Route element={<RequirePerm any={['settings.manage', 'branches.manage']} />}>
+                <Route path="/ajustes" element={<GymSettings />} />
+              </Route>
+              <Route element={<RequirePerm any={['audit.view']} />}>
+                <Route path="/historial-cambios" element={<AuditLog />} />
+              </Route>
             </Route>
           </Route>
         </Route>

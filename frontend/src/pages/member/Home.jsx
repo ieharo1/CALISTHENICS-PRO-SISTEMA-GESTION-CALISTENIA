@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { CalendarDays, Check, ChevronRight, Clock, CreditCard, Dumbbell, Flame, MessageSquareQuote, Moon, Play, Plus, Scale, Target } from 'lucide-react'
+import { CalendarDays, Check, QrCode, ChevronRight, Clock, CreditCard, Dumbbell, Flame, MessageSquareQuote, Moon, Play, Plus, Scale, Target } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { cx, kg, parseDate, shortDate, signed, WEEKDAYS, WEEKDAYS_SHORT, weekdayDate } from '../../lib/format'
@@ -45,7 +45,9 @@ export default function Home() {
           <p className="text-sm font-medium text-ink-400">{capitalize(weekdayDate(new Date()))}</p>
           <h1 className="mt-1 font-display text-[44px] font-bold leading-[0.9] text-white">Hola, {first}</h1>
         </div>
-        <Link to="/perfil" className="hidden rounded-full bg-white/[0.05] px-3 py-1 text-sm text-ink-400 hover:text-white sm:block">Socio {member.code}</Link>
+        <Link to="/mi-pase" className="flex items-center gap-2 rounded-2xl bg-white/[0.06] px-3.5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/[0.08] hover:bg-white/[0.1]">
+          <QrCode className="h-5 w-5 text-brand" /><span>Mi pase</span>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">

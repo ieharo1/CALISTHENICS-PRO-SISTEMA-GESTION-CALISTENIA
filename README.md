@@ -50,14 +50,19 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 
 | | |
 |---|---|
-| 🏢 **Multi-gimnasio** | Cada gimnasio es un espacio aislado con su marca, moneda y zona horaria. Una misma cuenta puede manejar varias sedes. |
-| 👥 **Roles** | Dueño, administrador (recepción), entrenador y socio. Cada uno ve solo lo que le toca: los entrenadores no ven dinero. |
+| 🏢 **Multi-gimnasio** | Cada gimnasio es un espacio aislado con su marca, moneda y zona horaria. Una misma cuenta puede manejar varios gimnasios. |
+| 📍 **Sedes** | Cada gimnasio puede tener varias sedes. Socios, clases, entradas, pagos y reportes se filtran por sede, el panel compara las sedes y cada plan vale en todas o solo en algunas. El personal puede quedar limitado a su sede. |
+| 👥 **Roles y permisos** | Dueño, administrador, recepción, entrenador y socio. El dueño marca en una tabla qué puede hacer cada rol (vender, cobrar, dejar pasar sin membresía, ver ingresos, editar planes…) y el menú se adapta solo. |
 | 🪪 **Socios** | Ficha completa: contacto, cédula, emergencias, lesiones, objetivos, entrenador asignado y notas internas. Búsqueda por nombre, código o teléfono. Exportación a CSV. |
 | 💳 **Membresías y pagos** | Planes por días o por número de visitas, descuentos, pagos parciales, saldos, renovaciones que empiezan al terminar la anterior y congelamientos que alargan el plan. Los cobros se registran a mano: **no hay pasarela de pago conectada**. |
-| 🚪 **Recepción** | Registra la entrada con el código del socio. El sistema avisa al instante si la membresía venció, está congelada o se acabaron las visitas, y permite vender el plan ahí mismo. |
+| 🚪 **Recepción** | Registra la entrada escaneando el pase QR del socio (con la cámara o un lector USB), con su código o su nombre. El sistema avisa al instante si la membresía venció, está congelada o se acabaron las visitas, y permite vender el plan ahí mismo. |
 | 🗓️ **Clases** | Horario semanal con cupos, sala y entrenador. Los socios reservan desde el celular y el entrenador marca la asistencia. |
 | 📋 **Rutinas** | Rutinas por días de la semana con series, rango de repeticiones, descanso y peso objetivo. Se duplican y se asignan a uno o varios socios con un mensaje del entrenador. |
 | 📊 **Panel** | Socios activos, entradas del día, ingresos del mes, cobros pendientes, quién vence esta semana, clases de hoy, horas pico, ingresos por mes y mezcla de planes. |
+| 📈 **Reportes** | Ingresos, entradas, membresías vendidas, clases más reservadas y desgloses por forma de pago, plan y sede para cualquier rango de fechas, con descarga en CSV. |
+| 🕵️ **Historial de cambios** | Quién vendió, cobró, editó una ficha, dejó pasar a alguien sin membresía o cambió permisos, con fecha, sede y el antes y después. |
+| 🔔 **Avisos** | Campana con membresías por vencer o vencidas, cumpleaños del día y socios nuevos. |
+| 👑 **Planes VIP** | Planes marcados como VIP con sus beneficios; los socios VIP se distinguen en recepción, en su pase y en la lista de socios. |
 | ✉️ **Invitaciones** | Enlace para que cada socio o entrenador cree su contraseña, listo para copiar o mandar por WhatsApp. Los socios también pueden unirse con el código del gimnasio. |
 
 ### Para cada socio
@@ -67,7 +72,9 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | 📅 **Plan semanal** | La semana con los días planeados y los entrenos hechos, el entreno de hoy (o el próximo) y el mensaje del entrenador. |
 | 🏋️ **Entreno guiado** | Ejercicio por ejercicio con una ilustración que alterna la postura inicial y final, series con peso y repeticiones, “la última vez” de cada ejercicio, pasos para hacerlo bien y temporizador de descanso con aviso. |
 | 🔥 **Rachas** | Semanas seguidas entrenando y meta de entrenos por semana. |
-| ⚖️ **Peso y medidas** | Registro de peso con gráfica y meta, más evaluaciones físicas (grasa, cintura, pecho…) que también puede cargar el entrenador. |
+| ⚖️ **Peso, medidas e IMC** | Registro de peso con gráfica y meta, IMC con su categoría de la OMS, evaluaciones físicas (grasa, músculo, cintura, cadera…) e historial que también puede cargar el entrenador. |
+| 🥗 **Plan de nutrición** | El entrenador arma el plan con calorías, proteína, carbohidratos, grasas, agua y comidas del día; el sistema sugiere las calorías con la fórmula de Mifflin-St Jeor según peso, estatura, edad, actividad y objetivo. |
+| 🎟️ **Pase de entrada** | Código QR personal que cambia cada minuto para entrar mostrando el celular. |
 | 🏆 **Estadísticas** | Mapa de actividad del último año, volumen y series por semana, músculos trabajados y récords personales con 1RM estimado. |
 | 📚 **Biblioteca** | 64 ejercicios de calistenia y gimnasio, 49 de ellos ilustrados, con nivel, equipo y pasos. Cada gimnasio puede sumar los suyos. |
 
@@ -83,12 +90,22 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | **Clases** con cupos de la semana | **Rutina** por días lista para asignar |
 | <img src="docs/screenshots/ejercicios.png" alt="Biblioteca de ejercicios"> | <img src="docs/screenshots/landing.png" alt="Portada"> |
 | **Biblioteca** con demostraciones | **Portada** para vender el sistema |
+| <img src="docs/screenshots/reportes.png" alt="Reportes"> | <img src="docs/screenshots/historial.png" alt="Historial de cambios"> |
+| **Reportes** por fechas y por sede | **Historial** de quién hizo qué |
+| <img src="docs/screenshots/sedes.png" alt="Sedes"> | <img src="docs/screenshots/permisos.png" alt="Roles y permisos"> |
+| **Sedes** del gimnasio | **Permisos** de cada rol |
+| <img src="docs/screenshots/nutricion-socio.png" alt="Nutrición en la ficha"> | <img src="docs/screenshots/recepcion.png" alt="Recepción con QR"> |
+| **Nutrición e IMC** en la ficha del socio | **Recepción** con pase QR |
 
 <p align="center">
   <img src="docs/screenshots/app-entreno.png" alt="Entreno guiado" width="24%">
   <img src="docs/screenshots/app-resumen.png" alt="Resumen del entreno" width="24%">
   <img src="docs/screenshots/app-peso.png" alt="Peso" width="24%">
   <img src="docs/screenshots/app-clases.png" alt="Reservas de clases" width="24%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/app-pase.png" alt="Pase QR" width="24%">
+  <img src="docs/screenshots/app-nutricion.png" alt="Nutrición" width="24%">
 </p>
 
 ---
@@ -107,7 +124,9 @@ Abre **http://localhost**. Con `SEED_DEMO=1` (por defecto) se crea el gimnasio d
 | Rol | Correo | Contraseña |
 |---|---|---|
 | Dueño | `dueno@demo.com` | `demo12345` |
-| Recepción (administrador) | `recepcion@demo.com` | `demo12345` |
+| Administradora | `admin@demo.com` | `demo12345` |
+| Recepción La Carolina | `recepcion@demo.com` | `demo12345` |
+| Recepción Cumbayá | `recepcion.cumbaya@demo.com` | `demo12345` |
 | Entrenador | `entrenador@demo.com` | `demo12345` |
 | Socio | `socio@demo.com` | `demo12345` |
 
@@ -134,7 +153,7 @@ npm run dev
 ## ✅ Pruebas
 
 ```bash
-cd backend && DB_ENGINE=sqlite python manage.py test apps    # 63 pruebas de la API
+cd backend && DB_ENGINE=sqlite python manage.py test apps    # 79 pruebas de la API
 cd frontend && npm run lint && npm test && npm run build      # 13 pruebas del frontend
 ```
 
@@ -210,7 +229,8 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 ## 🗺️ Lo que viene
 
 - Cobro en línea de membresías con una pasarela de pago (hoy los pagos se registran a mano).
-- Avisos automáticos por correo o WhatsApp antes de que venza una membresía.
+- Tienda con carrito e inventario, facturación electrónica (SRI, en modo de pruebas) y gestión del personal.
+- Notificaciones por correo, novedades, promociones y eventos, auspiciantes y calificaciones con estrellas.
 - Fotos de ejercicios y videos propios del gimnasio.
 - App instalable con modo sin conexión durante el entreno.
 - Planes de suscripción del software para cobrar a cada gimnasio.

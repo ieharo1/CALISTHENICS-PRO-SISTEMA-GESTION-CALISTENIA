@@ -5,7 +5,8 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
-from apps.core.permissions import IsGymMember, IsGymStaff, StaffWriteMemberRead
+from apps.core.access import HasPerm
+from apps.core.permissions import IsGymMember
 from apps.core.viewsets import GymModelViewSet
 
 from .models import Exercise, Routine, RoutineAssignment
@@ -17,7 +18,7 @@ class ExerciseViewSet(GymModelViewSet):
 
     model = Exercise
     serializer_class = ExerciseSerializer
-    permission_classes = [StaffWriteMemberRead]
+    permission_classes = [HasPerm("routines.manage", read_for_members=True)]
     filterset_fields = ["muscle_group", "difficulty", "equipment", "pattern"]
     search_fields = ["name", "description", "secondary_muscles"]
     ordering_fields = ["name", "muscle_group", "difficulty"]
@@ -111,7 +112,7 @@ class RoutineViewSet(GymModelViewSet):
         serializer.save(gym=self.gym, created_by=self.membership, is_template=self.is_staff_role)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=["post"], permission_classes=[IsGymStaff])
+    @action(detail=True, methods=["post"], permission_classes=[HasPerm("routines.manage")])
     def assign(self, request, pk=None):
         """Asigna la rutina a uno o varios socios: ``{"member_ids": [..], "start_date": .., "notes": ..}``."""
         routine = self.get_object()
@@ -141,7 +142,7 @@ class AssignmentViewSet(GymModelViewSet):
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
             return [IsGymMember()]
-        return [IsGymStaff()]
+        return [HasPerm("routines.manage")()]
 
     def get_base_queryset(self):
         qs = RoutineAssignment.objects.select_related("routine", "member__user", "assigned_by").prefetch_related("routine__days")

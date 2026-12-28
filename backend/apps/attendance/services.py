@@ -12,7 +12,7 @@ class CheckInRejected(Exception):
         self.reason = reason
 
 
-def validate_access(member):
+def validate_access(member, branch=None):
     """Devuelve la membresía vigente o lanza CheckInRejected con el motivo."""
     if not member.is_active:
         raise CheckInRejected("Esta persona está dada de baja.", "inactive")
@@ -27,6 +27,11 @@ def validate_access(member):
             raise CheckInRejected("No tiene una membresía vigente.", "no_membership")
         if sub.visits_limit is not None and sub.visits_used >= sub.visits_limit:
             raise CheckInRejected("Ya usó todas las visitas de su plan.", "no_visits")
+        if branch is not None:
+            allowed = list(sub.plan.branches.values_list("id", flat=True))
+            if allowed and branch.id not in allowed:
+                names = ", ".join(sub.plan.branches.values_list("name", flat=True))
+                raise CheckInRejected(f"Su plan solo vale en: {names}.", "wrong_branch")
     return sub
 
 

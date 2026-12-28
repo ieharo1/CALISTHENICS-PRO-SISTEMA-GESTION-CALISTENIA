@@ -14,7 +14,9 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.permissions import IsGymManager, IsGymMember, IsGymStaff
+from apps.core.access import PERMISSIONS, EDITABLE_ROLES, HasPerm, has_perm, role_permissions
+from apps.core.audit import audit, diff
+from apps.core.permissions import IsGymMember, IsGymStaff
 from apps.core.tenancy import GymScopedMixin
 from apps.memberships.selectors import (
     MEMBER_STATUSES,
@@ -24,8 +26,9 @@ from apps.memberships.selectors import (
     latest_subscription,
 )
 
-from .models import Gym, GymMember, Invitation
+from .models import Branch, Gym, GymMember, Invitation
 from .serializers import (
+    BranchSerializer,
     GymSettingsSerializer,
     InvitationSerializer,
     MemberDetailSerializer,
@@ -41,17 +44,25 @@ class GymSettingsView(GymScopedMixin, generics.RetrieveUpdateAPIView):
     def get_permissions(self):
         if self.request.method in permissions.SAFE_METHODS:
             return [IsGymMember()]
-        return [IsGymManager()]
+        return [HasPerm("settings.manage")()]
 
     def get_object(self):
         return self.gym
 
+    def perform_update(self, serializer):
+        changes = diff(self.gym, serializer.validated_data)
+        serializer.save()
+        if changes:
+            audit(self.request, "settings.update", "Cambió los ajustes del gimnasio", self.gym, changes)
+
 
 class RegenerateJoinCodeView(GymScopedMixin, APIView):
-    permission_classes = [IsGymManager]
+    permission_classes = [HasPerm("settings.manage")]
 
     def post(self, request):
-        return Response({"join_code": self.gym.regenerate_join_code()})
+        code = self.gym.regenerate_join_code()
+        audit(request, "settings.join_code", "Cambió el código para socios", self.gym)
+        return Response({"join_code": code})
 
 
 class NewGymView(APIView):
@@ -81,11 +92,19 @@ class MemberViewSet(GymScopedMixin, viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ("list", "retrieve", "export"):
-            return [IsGymStaff()]
-        return [IsGymManager()]
+            return [HasPerm("members.view")()]
+        if self.action in ("destroy", "reactivate"):
+            return [HasPerm("members.delete")()]
+        return [HasPerm("members.edit")()]
 
     def get_serializer_class(self):
         return MemberListSerializer if self.action == "list" else MemberDetailSerializer
+
+    def _check_team_change(self, role=None, instance=None):
+        """Tocar a alguien del equipo o dar un rol del equipo pide el permiso de equipo."""
+        touches_team = (role and role != GymMember.Role.MEMBER) or (instance is not None and instance.is_staff)
+        if touches_team and not has_perm(self.membership, "team.manage"):
+            raise PermissionDenied("Tu rol no puede administrar al equipo.")
 
     def get_queryset(self):
         if self.gym is None:
@@ -109,18 +128,36 @@ class MemberViewSet(GymScopedMixin, viewsets.ModelViewSet):
             qs = qs.filter(trainer_id=params["trainer"])
         if params.get("mine") in ("1", "true"):
             qs = qs.filter(trainer=self.membership)
-        return qs
+        if params.get("vip") in ("1", "true"):
+            qs = qs.filter(is_vip=True)
+        if params.get("team") not in ("1", "true") and self.action in ("list", "export"):
+            qs = self.filter_by_branch(qs, "home_branch", include_unassigned=self.branch is None)
+        return qs.select_related("home_branch").prefetch_related("branches")
 
     def perform_create(self, serializer):
-        serializer.save(gym=self.gym)
+        self._check_team_change(role=serializer.validated_data.get("role"))
+        member = serializer.save(gym=self.gym)
+        if member.home_branch is None and self.branch is not None and member.role == GymMember.Role.MEMBER:
+            member.home_branch = self.branch
+            member.save(update_fields=["home_branch"])
+        audit(self.request, "member.create", f"Registró a {member.user.get_full_name()} ({member.get_role_display()})", member)
+
+    def perform_update(self, serializer):
+        instance = serializer.instance
+        self._check_team_change(role=serializer.validated_data.get("role"), instance=instance)
+        changes = diff(instance, serializer.validated_data)
+        member = serializer.save()
+        audit(self.request, "member.update", f"Editó la ficha de {member.user.get_full_name()}", member, changes)
 
     def perform_destroy(self, instance):
         if instance.user_id == self.request.user.id:
             raise PermissionDenied("No puedes darte de baja a ti mismo.")
         if instance.role == GymMember.Role.OWNER and self.membership.role != GymMember.Role.OWNER:
             raise PermissionDenied("Solo el dueño puede dar de baja a otro dueño.")
+        self._check_team_change(instance=instance)
         instance.is_active = False
         instance.save(update_fields=["is_active", "updated_at"])
+        audit(self.request, "member.deactivate", f"Dio de baja a {instance.user.get_full_name()}", instance)
 
     def retrieve(self, request, *args, **kwargs):
         member = self.get_object()
@@ -165,6 +202,7 @@ class MemberViewSet(GymScopedMixin, viewsets.ModelViewSet):
         member = GymMember.objects.get(gym=self.gym, pk=pk)
         member.is_active = True
         member.save(update_fields=["is_active", "updated_at"])
+        audit(request, "member.reactivate", f"Reactivó a {member.user.get_full_name()}", member)
         return Response({"message": "Persona reactivada."})
 
     @action(detail=False, methods=["get"])
@@ -174,12 +212,13 @@ class MemberViewSet(GymScopedMixin, viewsets.ModelViewSet):
         response["Content-Disposition"] = f'attachment; filename="socios-{self.gym.slug}.csv"'
         response.write("\ufeff")
         writer = csv.writer(response)
-        writer.writerow(["Código", "Nombre", "Apellido", "Correo", "Teléfono", "Rol", "Estado", "Vence", "Ingreso"])
+        writer.writerow(["Código", "Nombre", "Apellido", "Correo", "Teléfono", "Rol", "Sede", "Estado", "VIP", "Vence", "Ingreso"])
         for m in qs:
             email = "" if m.user.email.endswith("@sin-correo.local") else m.user.email
             writer.writerow([
                 m.code, m.user.first_name, m.user.last_name, email, m.user.phone, m.get_role_display(),
-                MEMBER_STATUSES.get(m.membership_status, ""), m.membership_end or "", m.joined_on,
+                m.home_branch.name if m.home_branch else "", MEMBER_STATUSES.get(m.membership_status, ""),
+                "Sí" if m.is_vip else "", m.membership_end or "", m.joined_on,
             ])
         return response
 
@@ -196,7 +235,7 @@ class MyGymProfileView(GymScopedMixin, generics.RetrieveUpdateAPIView):
     def update(self, request, *args, **kwargs):
         allowed = {
             "birth_date", "gender", "emergency_contact", "emergency_phone", "medical_notes", "goals",
-            "weight_goal_kg", "weekly_goal", "first_name", "last_name", "phone",
+            "weight_goal_kg", "weekly_goal", "first_name", "last_name", "phone", "height_cm", "home_branch_id",
         }
         data = {k: v for k, v in request.data.items() if k in allowed}
         serializer = self.get_serializer(self.get_object(), data=data, partial=True)
@@ -240,9 +279,9 @@ class MemberHomeView(GymScopedMixin, APIView):
 
 
 class DashboardView(GymScopedMixin, APIView):
-    """Panel del gimnasio. Los entrenadores lo ven sin los datos de dinero."""
+    """Panel del gimnasio, por sede o de todas. Sin permiso de ingresos no muestra dinero."""
 
-    permission_classes = [IsGymStaff]
+    permission_classes = [HasPerm("reports.view")]
 
     def get(self, request):
         from apps.attendance.models import CheckIn
@@ -254,7 +293,10 @@ class DashboardView(GymScopedMixin, APIView):
         today = timezone.localdate()
         now = timezone.now()
         month_start = today.replace(day=1)
-        members = GymMember.objects.filter(gym=gym, role=GymMember.Role.MEMBER, is_active=True)
+        members = self.filter_by_branch(
+            GymMember.objects.filter(gym=gym, role=GymMember.Role.MEMBER, is_active=True), "home_branch",
+            include_unassigned=self.branch is None,
+        )
         annotated = annotate_membership_status(members, notice_days=gym.expiring_notice_days)
         status_counts = {k: 0 for k in MEMBER_STATUSES}
         for row in annotated.values("membership_status").annotate(n=Count("id")):
@@ -263,7 +305,7 @@ class DashboardView(GymScopedMixin, APIView):
         expiring = (
             annotated.filter(membership_status="expiring").select_related("user").order_by("membership_end")[:6]
         )
-        checkins = CheckIn.objects.filter(gym=gym)
+        checkins = self.filter_by_branch(CheckIn.objects.filter(gym=gym), include_unassigned=self.branch is None)
         start_30 = today - timedelta(days=29)
         daily = {
             row["day"]: row["n"]
@@ -282,11 +324,13 @@ class DashboardView(GymScopedMixin, APIView):
 
         weekday = today.weekday()
         classes_today = []
-        for c in GymClass.objects.filter(gym=gym, weekday=weekday, is_active=True).select_related("trainer__user"):
+        classes_qs = self.filter_by_branch(GymClass.objects.filter(gym=gym, weekday=weekday, is_active=True), include_unassigned=True)
+        for c in classes_qs.select_related("trainer__user", "branch").order_by("start_time"):
             booked = ClassBooking.objects.filter(gym_class=c, date=today).exclude(status="cancelled").count()
             classes_today.append({
                 "id": c.id, "name": c.name, "start_time": c.start_time.strftime("%H:%M"), "capacity": c.capacity,
                 "booked": booked, "trainer": c.trainer.user.get_full_name() if c.trainer else None, "color": c.color,
+                "branch": c.branch.name if c.branch else None,
             })
 
         recent = checkins.select_related("member__user").order_by("-checked_in_at")[:8]
@@ -316,8 +360,31 @@ class DashboardView(GymScopedMixin, APIView):
             "workouts_week": WorkoutSession.objects.filter(gym=gym, date__gte=today - timedelta(days=6), finished_at__isnull=False).count(),
             "team": GymMember.objects.filter(gym=gym, role__in=GymMember.STAFF_ROLES, is_active=True).count(),
         }
-        if self.membership.is_manager:
-            payments = Payment.objects.filter(gym=gym)
+        branches = list(Branch.objects.filter(gym=gym, is_active=True))
+        if self.branch is None and len(branches) > 1:
+            allowed = self.membership.allowed_branch_ids()
+            rows = []
+            for b in branches:
+                if allowed is not None and b.id not in allowed:
+                    continue
+                b_members = annotate_membership_status(
+                    GymMember.objects.filter(gym=gym, role=GymMember.Role.MEMBER, is_active=True, home_branch=b),
+                    notice_days=gym.expiring_notice_days,
+                )
+                row = {
+                    "id": b.id, "name": b.name, "color": b.color,
+                    "members": b_members.count(),
+                    "active": filter_by_membership_status(b_members, "current").count(),
+                    "checkins_today": CheckIn.objects.filter(gym=gym, branch=b, checked_in_at__date=today).count(),
+                    "checkins_30d": CheckIn.objects.filter(gym=gym, branch=b, checked_in_at__date__gte=start_30).count(),
+                }
+                if has_perm(self.membership, "revenue.view"):
+                    row["revenue_month"] = float(Payment.objects.filter(gym=gym, branch=b, paid_on__gte=month_start).aggregate(t=Sum("amount"))["t"] or 0)
+                rows.append(row)
+            data["branches"] = rows
+        data["branch"] = {"id": self.branch.id, "name": self.branch.name} if self.branch else None
+        if has_perm(self.membership, "revenue.view"):
+            payments = self.filter_by_branch(Payment.objects.filter(gym=gym), include_unassigned=self.branch is None)
             six = (month_start - timedelta(days=150)).replace(day=1)
             monthly = {
                 row["m"].date() if hasattr(row["m"], "date") else row["m"]: row["total"]
@@ -328,12 +395,13 @@ class DashboardView(GymScopedMixin, APIView):
             for _ in range(6):
                 months.append({"month": cursor.isoformat(), "total": float(monthly.get(cursor, Decimal("0")) or 0)})
                 cursor = (cursor + timedelta(days=32)).replace(day=1)
-            active_subs = Subscription.objects.filter(gym=gym, status="active", start_date__lte=today, end_date__gte=today)
+            subs_scope = self.filter_by_branch(Subscription.objects.filter(gym=gym), "member__home_branch", include_unassigned=self.branch is None)
+            active_subs = subs_scope.filter(status="active", start_date__lte=today, end_date__gte=today)
             plan_mix = list(
                 active_subs.values("plan__name", "plan__color").annotate(n=Count("id")).order_by("-n")
             )
             pending = Decimal("0")
-            for s in Subscription.objects.filter(gym=gym, end_date__gte=today - timedelta(days=60)).exclude(status="cancelled").annotate(_paid=Sum("payments__amount")):
+            for s in subs_scope.filter(end_date__gte=today - timedelta(days=60)).exclude(status="cancelled").annotate(_paid=Sum("payments__amount")):
                 pending += s.balance
             data["revenue"] = {
                 "this_month": float(payments.filter(paid_on__gte=month_start).aggregate(t=Sum("amount"))["t"] or 0),
@@ -344,3 +412,107 @@ class DashboardView(GymScopedMixin, APIView):
             }
             data["plans_active"] = Plan.objects.filter(gym=gym, is_active=True).count()
         return Response(data)
+
+
+class BranchViewSet(GymScopedMixin, viewsets.ModelViewSet):
+    """Sedes del gimnasio. Todos las ven; crear y editar pide permiso de sedes."""
+
+    serializer_class = BranchSerializer
+    pagination_class = None
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [IsGymMember()]
+        return [HasPerm("branches.manage")()]
+
+    def get_queryset(self):
+        if self.gym is None:
+            return Branch.objects.none()
+        qs = Branch.objects.filter(gym=self.gym)
+        if self.request.query_params.get("all") not in ("1", "true"):
+            qs = qs.filter(is_active=True)
+        return qs.annotate(
+            members_count=Count("home_members", filter=Q(home_members__is_active=True, home_members__role="member"), distinct=True)
+        )
+
+    def list(self, request, *args, **kwargs):
+        rows = []
+        for b in self.get_queryset():
+            data = BranchSerializer(b, context=self.get_serializer_context()).data
+            data["members_count"] = b.members_count
+            rows.append(data)
+        return Response(rows)
+
+    def _ensure_single_main(self, branch):
+        if branch.is_main:
+            Branch.objects.filter(gym=self.gym).exclude(pk=branch.pk).update(is_main=False)
+        elif not Branch.objects.filter(gym=self.gym, is_main=True).exists():
+            branch.is_main = True
+            branch.save(update_fields=["is_main"])
+
+    def perform_create(self, serializer):
+        branch = serializer.save(gym=self.gym)
+        self._ensure_single_main(branch)
+        audit(self.request, "branch.create", f"Creó la sede {branch.name}", branch)
+
+    def perform_update(self, serializer):
+        changes = diff(serializer.instance, serializer.validated_data)
+        branch = serializer.save()
+        self._ensure_single_main(branch)
+        audit(self.request, "branch.update", f"Editó la sede {branch.name}", branch, changes)
+
+    def perform_destroy(self, instance):
+        # Las sedes no se borran: se desactivan para conservar el historial.
+        if Branch.objects.filter(gym=self.gym, is_active=True).count() <= 1:
+            raise PermissionDenied("El gimnasio necesita al menos una sede activa.")
+        instance.is_active = False
+        instance.is_main = False
+        instance.save(update_fields=["is_active", "is_main", "updated_at"])
+        self._ensure_single_main(Branch.objects.filter(gym=self.gym, is_active=True).first())
+        audit(self.request, "branch.deactivate", f"Desactivó la sede {instance.name}", instance)
+
+
+class RolePermissionsView(GymScopedMixin, APIView):
+    """Matriz de permisos por rol del gimnasio. Cambiarla pide permiso de ajustes."""
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [IsGymStaff()]
+        from apps.core.permissions import IsGymOwner
+
+        return [IsGymOwner()]
+
+    def get(self, request):
+        return Response({
+            "permissions": [{"key": k, "group": g, "label": l} for k, g, l in PERMISSIONS],
+            "roles": [
+                {"role": r, "label": GymMember.Role(r).label, "editable": r in EDITABLE_ROLES, "permissions": sorted(role_permissions(self.gym, r))}
+                for r in ["owner", "admin", "reception", "trainer"]
+            ],
+        })
+
+    def put(self, request):
+        from apps.core.access import PERMISSION_KEYS
+
+        incoming = request.data.get("roles") or {}
+        current = dict(self.gym.role_permissions or {})
+        changes = {}
+        for role, keys in incoming.items():
+            if role not in EDITABLE_ROLES or not isinstance(keys, list):
+                continue
+            clean = sorted({k for k in keys if k in PERMISSION_KEYS})
+            before = sorted(role_permissions(self.gym, role))
+            if before != clean:
+                changes[role] = {"agregados": sorted(set(clean) - set(before)), "quitados": sorted(set(before) - set(clean))}
+            current[role] = clean
+        self.gym.role_permissions = current
+        self.gym.save(update_fields=["role_permissions", "updated_at"])
+        if changes:
+            audit(request, "permissions.update", "Cambió los permisos de los roles", self.gym, changes)
+        return self.get(request)
+
+    def delete(self, request):
+        self.gym.role_permissions = {}
+        self.gym.save(update_fields=["role_permissions", "updated_at"])
+        audit(request, "permissions.reset", "Volvió a los permisos de fábrica", self.gym)
+        return self.get(request)

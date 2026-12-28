@@ -1,35 +1,40 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BarChart3, BookOpen, CalendarDays, ChevronDown, CreditCard, Dumbbell, Home, LayoutDashboard, ListChecks,
-  LogOut, Menu, Plus, ScanLine, Scale, Settings, User, Users, UsersRound, X,
+  Apple, BarChart3, Bell, BookOpen, CalendarDays, ChevronDown, CreditCard, Dumbbell, FileBarChart, History as HistoryIcon, Home,
+  LayoutDashboard, ListChecks, LogOut, MapPin, Menu, Plus, QrCode, ScanLine, Scale, Settings, User, Users, UsersRound, X,
 } from 'lucide-react'
 import api from '../lib/api'
 import { cx, hexToRgb, ROLE_LABEL } from '../lib/format'
-import { homePathFor, useMembership, useRole, useSession } from '../store/session'
+import { homePathFor, useBranch, useCan, useMembership, useRole, useSession } from '../store/session'
+import { useApi } from '../lib/useApi'
 import { Avatar } from '../components/ui'
 import Logo from '../components/Logo'
 
 const STAFF_NAV = [
   { section: 'Gimnasio' },
-  { to: '/panel', label: 'Panel', icon: LayoutDashboard },
-  { to: '/recepcion', label: 'Recepción', icon: ScanLine },
-  { to: '/socios', label: 'Socios', icon: Users },
-  { to: '/membresias', label: 'Membresías y pagos', icon: CreditCard, manager: true },
+  { to: '/panel', label: 'Panel', icon: LayoutDashboard, perm: ['reports.view'] },
+  { to: '/recepcion', label: 'Recepción', icon: ScanLine, perm: ['checkin.desk'] },
+  { to: '/socios', label: 'Socios', icon: Users, perm: ['members.view'] },
+  { to: '/membresias', label: 'Membresías y pagos', icon: CreditCard, perm: ['payments.view', 'plans.manage', 'memberships.sell'] },
   { to: '/clases', label: 'Clases', icon: CalendarDays },
   { section: 'Entrenamiento' },
   { to: '/rutinas', label: 'Rutinas', icon: ListChecks },
   { to: '/ejercicios', label: 'Ejercicios', icon: BookOpen },
-  { section: 'Administración', manager: true },
-  { to: '/equipo', label: 'Equipo', icon: UsersRound, manager: true },
-  { to: '/ajustes', label: 'Ajustes', icon: Settings, manager: true },
+  { section: 'Administración' },
+  { to: '/reportes', label: 'Reportes', icon: FileBarChart, perm: ['reports.view'] },
+  { to: '/equipo', label: 'Equipo', icon: UsersRound, perm: ['team.manage'] },
+  { to: '/historial-cambios', label: 'Historial de cambios', icon: HistoryIcon, perm: ['audit.view'] },
+  { to: '/ajustes', label: 'Ajustes', icon: Settings, perm: ['settings.manage', 'branches.manage'] },
 ]
 
 const MEMBER_NAV = [
   { to: '/inicio', label: 'Inicio', icon: Home },
   { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3 },
   { to: '/historial', label: 'Historial', icon: Dumbbell },
-  { to: '/peso', label: 'Peso y medidas', icon: Scale },
+  { to: '/mi-pase', label: 'Mi pase de entrada', icon: QrCode },
+  { to: '/peso', label: 'Peso, medidas e IMC', icon: Scale },
+  { to: '/nutricion', label: 'Nutrición', icon: Apple },
   { to: '/mis-rutinas', label: 'Mis rutinas', icon: ListChecks },
   { to: '/mis-clases', label: 'Clases', icon: CalendarDays },
   { to: '/ejercicios', label: 'Ejercicios', icon: BookOpen },
@@ -119,13 +124,87 @@ function GymSwitcher() {
   )
 }
 
+function BranchSwitcher() {
+  const { branch, branches, multi } = useBranch()
+  const switchBranch = useSession((s) => s.switchBranch)
+  const [open, setOpen] = useState(false)
+  if (!branches.length) return null
+  if (!multi) {
+    return (
+      <p className="-mt-2 flex items-center gap-2 px-1 text-xs text-ink-400"><MapPin className="h-3.5 w-3.5" />{branches[0].name}</p>
+    )
+  }
+  return (
+    <div className="relative -mt-2">
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ring-1 ring-white/[0.06] transition hover:bg-white/[0.04]">
+        <MapPin className="h-4 w-4 shrink-0" style={{ color: branch?.color || 'rgb(var(--brand))' }} />
+        <span className="flex-1 truncate font-medium text-ink-100">{branch ? branch.name : 'Todas las sedes'}</span>
+        <ChevronDown className="h-4 w-4 text-ink-500" />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-white/[0.08] bg-ink-850 p-1 shadow-2xl">
+          {[{ id: null, name: 'Todas las sedes' }, ...branches].map((b) => (
+            <button key={b.id ?? 'all'} onClick={() => { switchBranch(b.id); setOpen(false) }}
+              className={cx('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/[0.06]', (branch?.id ?? null) === b.id ? 'text-white' : 'text-ink-300')}>
+              <span className="h-2 w-2 rounded-full" style={{ background: b.color || '#98A2B5' }} />
+              <span className="flex-1 truncate">{b.name}</span>
+              {b.is_main && <span className="text-[11px] text-ink-500">Principal</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const TONE_DOT = { amber: 'bg-amber-400', red: 'bg-red-400', green: 'bg-emerald-400', blue: 'bg-sky-400', brand: 'bg-brand' }
+
+function AlertsBell({ className, up = false }) {
+  const { data } = useApi('/gym/alerts/')
+  const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
+  const count = data?.count || 0
+  return (
+    <div className={cx('relative', className)}>
+      <button onClick={() => setOpen((v) => !v)} aria-label={`Avisos: ${count}`} className="relative grid h-10 w-10 place-items-center rounded-xl text-ink-300 ring-1 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white">
+        <Bell className="h-[18px] w-[18px]" />
+        {count > 0 && <span className="num absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-brand px-1 text-xs text-white">{count}</span>}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className={cx('absolute z-40 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-850 shadow-2xl', up ? 'bottom-full left-0 mb-2' : 'right-0 top-full mt-2')}>
+            <p className="border-b border-white/[0.06] px-4 py-3 text-sm font-semibold text-white">Avisos de hoy</p>
+            {count ? (
+              <ul className="max-h-[60vh] overflow-y-auto p-1">
+                {data.results.map((a, i) => (
+                  <li key={i}>
+                    <button onClick={() => { setOpen(false); a.link && navigate(a.link) }} className="flex w-full gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-white/[0.05]">
+                      <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', TONE_DOT[a.tone] || 'bg-ink-400')} />
+                      <span><span className="block text-sm font-semibold text-white">{a.title}</span><span className="block text-xs text-ink-400">{a.text}</span></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-4 py-6 text-sm text-ink-400">Nada pendiente por ahora.</p>}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 function Sidebar({ onNavigate }) {
-  const { isStaff, isManager } = useRole()
+  const { isStaff } = useRole()
   const user = useSession((s) => s.user)
   const logout = useSession((s) => s.logout)
   const refresh = useSession((s) => s.refresh)
   const navigate = useNavigate()
-  const items = isStaff ? STAFF_NAV.filter((i) => !i.manager || isManager) : MEMBER_NAV
+  const can = useCan()
+  const allowed = STAFF_NAV.filter((i) => i.section || !i.perm || i.perm.some((k) => can(k)))
+  // quita los títulos de sección que se quedaron sin enlaces
+  const staffItems = allowed.filter((i, idx) => !i.section || (allowed[idx + 1] && !allowed[idx + 1].section))
+  const items = isStaff ? staffItems : MEMBER_NAV
 
   const onLogout = async () => {
     try {
@@ -141,6 +220,7 @@ function Sidebar({ onNavigate }) {
     <div className="flex h-full flex-col gap-5 p-4">
       <Logo className="px-1 pt-1" sub="Software para gimnasios" />
       <GymSwitcher />
+      {isStaff && <BranchSwitcher />}
       {!isStaff && (
         <NavLink to="/entrenar" onClick={onNavigate} className="flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white shadow-glow transition hover:brightness-110">
           <Plus className="h-4 w-4" strokeWidth={2.5} /> Empezar entreno
@@ -165,6 +245,7 @@ function Sidebar({ onNavigate }) {
             <span className="block truncate text-xs text-ink-500">{user?.email}</span>
           </span>
         </NavLink>
+        <AlertsBell up className="hidden lg:block" />
         <button onClick={onLogout} aria-label="Cerrar sesión" title="Cerrar sesión" className="rounded-lg p-2 text-ink-500 hover:bg-white/[0.06] hover:text-white">
           <LogOut className="h-4 w-4" />
         </button>
@@ -180,6 +261,11 @@ export default function AppShell() {
   const location = useLocation()
   useBrandColor(membership?.gym.brand_color)
   useEffect(() => setDrawer(false), [location.pathname])
+  const setMemberships = useSession((s) => s.setMemberships)
+  useEffect(() => {
+    // trae permisos y sedes al día por si el dueño los cambió
+    api.get('/auth/me/').then(({ data }) => data.memberships && setMemberships(data.memberships)).catch(() => {})
+  }, [])
 
   return (
     <div className="min-h-screen bg-ink-950">
@@ -190,9 +276,12 @@ export default function AppShell() {
       {/* barra superior en móvil */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.05] bg-ink-950/85 px-4 py-2.5 backdrop-blur-md lg:hidden">
         <Logo />
-        <button onClick={() => setDrawer(true)} aria-label="Abrir menú" className="rounded-xl p-2 text-ink-300 hover:bg-white/[0.06]">
-          <Menu className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          <AlertsBell />
+          <button onClick={() => setDrawer(true)} aria-label="Abrir menú" className="rounded-xl p-2 text-ink-300 hover:bg-white/[0.06]">
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
       </header>
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">

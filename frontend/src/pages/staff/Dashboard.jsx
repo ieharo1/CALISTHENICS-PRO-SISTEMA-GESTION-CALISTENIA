@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, CreditCard, Dumbbell, LogIn, Phone, ScanLine, TrendingUp, UserPlus, Users, Wallet } from 'lucide-react'
 import { useApi } from '../../lib/useApi'
 import { MEMBER_STATUS, cx, money, shortDate, timeAgo, weekdayDate } from '../../lib/format'
-import { useRole, useSession } from '../../store/session'
+import { useBranch, useCan, useSession } from '../../store/session'
 import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader, Skeleton } from '../../components/ui'
 import { BarsChart, Donut, TrendChart } from '../../components/charts'
 
@@ -16,7 +16,10 @@ function greeting() {
 export default function Dashboard() {
   const { data, loading } = useApi('/gym/dashboard/')
   const user = useSession((s) => s.user)
-  const { isManager } = useRole()
+  const can = useCan()
+  const isManager = can('revenue.view')
+  const { branch } = useBranch()
+  const switchBranch = useSession((st) => st.switchBranch)
 
   if (loading && !data)
     return (
@@ -38,11 +41,11 @@ export default function Dashboard() {
       <PageHeader
         eyebrow={weekdayDate(new Date())}
         title={`${greeting()}, ${user?.first_name || ''}`}
-        subtitle={`Así va ${data.gym.name} hoy.`}
+        subtitle={`Así va ${branch ? `la sede ${branch.name}` : data.gym.name} hoy.`}
         actions={
           <>
             <Link to="/recepcion"><Button icon={ScanLine}>Registrar entrada</Button></Link>
-            {isManager && <Link to="/socios?nuevo=1"><Button variant="secondary" icon={UserPlus}>Nuevo socio</Button></Link>}
+            {can('members.edit') && <Link to="/socios?nuevo=1"><Button variant="secondary" icon={UserPlus}>Nuevo socio</Button></Link>}
           </>
         }
       />
@@ -69,6 +72,26 @@ export default function Dashboard() {
           </div>
         ))}
       </section>
+
+      {data.branches?.length > 1 && (
+        <section>
+          <h3 className="mb-3 text-[15px] font-semibold text-white">Sedes</h3>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {data.branches.map((b) => (
+              <button key={b.id} onClick={() => switchBranch(b.id)} className="card relative overflow-hidden p-5 text-left transition hover:bg-ink-850">
+                <span className="absolute inset-y-0 left-0 w-1" style={{ background: b.color }} />
+                <p className="font-display text-2xl font-bold text-white">{b.name}</p>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div><p className="num text-[30px] leading-none text-white">{b.active}</p><p className="text-[11px] text-ink-500">activos de {b.members}</p></div>
+                  <div><p className="num text-[30px] leading-none text-white">{b.checkins_today}</p><p className="text-[11px] text-ink-500">entradas hoy</p></div>
+                  {b.revenue_month !== undefined ? <div><p className="num text-[30px] leading-none text-white">{money(b.revenue_month, cur)}</p><p className="text-[11px] text-ink-500">este mes</p></div>
+                    : <div><p className="num text-[30px] leading-none text-white">{b.checkins_30d}</p><p className="text-[11px] text-ink-500">en 30 días</p></div>}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">

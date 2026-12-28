@@ -16,7 +16,28 @@ def weight_summary(member, days=90):
     month_ago = qs.filter(date__lte=today - timedelta(days=30)).order_by("-date").first() or qs.order_by("date").first()
     goal = float(member.weight_goal_kg) if member.weight_goal_kg else None
     current = float(latest.weight_kg) if latest else None
+    from apps.nutrition.services import bmi, bmi_category
+
+    bmi_value = bmi(current, member.height_cm)
+    body = BodyMeasurement.objects.filter(member=member).order_by("-date", "-id")
+    last_fat = body.exclude(body_fat_pct__isnull=True).first()
+    last_muscle = body.exclude(muscle_mass_kg__isnull=True).first()
+    last_waist = body.exclude(waist_cm__isnull=True).first()
+    waist_hip = None
+    last_both = body.exclude(waist_cm__isnull=True).exclude(hips_cm__isnull=True).first()
+    if last_both and last_both.hips_cm:
+        waist_hip = round(float(last_both.waist_cm) / float(last_both.hips_cm), 2)
     return {
+        "height_cm": float(member.height_cm) if member.height_cm else None,
+        "bmi": bmi_value,
+        "bmi_category": bmi_category(bmi_value),
+        "body_fat": float(last_fat.body_fat_pct) if last_fat else None,
+        "muscle_mass": float(last_muscle.muscle_mass_kg) if last_muscle else None,
+        "waist": float(last_waist.waist_cm) if last_waist else None,
+        "waist_hip": waist_hip,
+        "bmi_series": [
+            {"date": p["date"], "bmi": bmi(p["weight"], member.height_cm)} for p in series
+        ] if member.height_cm else [],
         "current": current,
         "date": latest.date.isoformat() if latest else None,
         "change_30d": round(current - float(month_ago.weight_kg), 1) if latest and month_ago and month_ago != latest else 0,
