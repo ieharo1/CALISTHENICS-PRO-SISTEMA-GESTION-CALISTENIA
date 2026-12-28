@@ -17,6 +17,7 @@ PERMISSIONS = [
     ("payments.record", "Ventas", "Registrar pagos"),
     ("payments.view", "Ventas", "Ver pagos y caja"),
     ("plans.manage", "Ventas", "Crear y editar planes"),
+    ("leads.manage", "Ventas", "Prospectos y clases de prueba"),
     ("store.sell", "Tienda", "Vender en la tienda"),
     ("store.manage", "Tienda", "Productos e inventario"),
     ("invoices.manage", "Tienda", "Facturación electrónica"),
@@ -41,7 +42,7 @@ DEFAULT_ROLE_PERMISSIONS = {
     "admin": set(_ALL),
     "reception": {
         "members.view", "members.edit", "checkin.desk", "memberships.sell", "payments.record", "payments.view",
-        "store.sell", "invoices.manage", "reports.view", "staff.attendance",
+        "store.sell", "invoices.manage", "reports.view", "staff.attendance", "leads.manage",
     },
     "trainer": {"members.view", "checkin.desk", "classes.manage", "routines.manage", "nutrition.manage", "reports.view", "news.manage"},
     "member": set(),

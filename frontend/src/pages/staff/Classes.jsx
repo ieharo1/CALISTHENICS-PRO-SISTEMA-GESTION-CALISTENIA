@@ -87,8 +87,9 @@ function Roster({ item, onClose, onEdit, canEdit }) {
     }
   }
   const list = (data?.results || []).filter((b) => b.status !== 'cancelled')
+  const { data: waiting } = useApi('/waitlist/', { gym_class: item.id, date: item.date })
   return (
-    <Modal open onClose={onClose} title={item.name} subtitle={`${WEEKDAYS[item.weekday]} ${shortDate(item.date)} · ${item.start_time.slice(0, 5)} · ${list.length}/${item.capacity} reservas`}
+    <Modal open onClose={onClose} title={item.name} subtitle={`${WEEKDAYS[item.weekday]} ${shortDate(item.date)} · ${item.start_time.slice(0, 5)} · ${list.length}/${item.capacity} reservas${waiting?.length ? ` · ${waiting.length} en espera` : ''}`}
       footer={canEdit && <Button variant="secondary" icon={Pencil} onClick={onEdit}>Editar clase</Button>}>
       {list.length ? (
         <ul className="divide-y divide-ink-800">
@@ -101,6 +102,20 @@ function Roster({ item, onClose, onEdit, canEdit }) {
           ))}
         </ul>
       ) : <Empty icon={Users} title="Nadie ha reservado todavía" />}
+      {waiting?.length > 0 && (
+        <div className="mt-5">
+          <p className="mb-2 text-sm font-semibold text-ink-300">Lista de espera ({waiting.length})</p>
+          <ol className="space-y-1.5">
+            {waiting.map((w) => (
+              <li key={w.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 text-sm">
+                <span className="num w-5 text-ink-500">{w.position}</span>
+                <span className="flex-1 text-white">{w.member.name}</span>
+                <span className="text-xs text-ink-500">Entra solo si alguien cancela</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </Modal>
   )
 }
@@ -144,7 +159,7 @@ export default function Classes() {
                     <div className="mt-2 flex items-center justify-between text-xs">
                       <span className="truncate text-ink-400">{c.trainer?.name || '—'}</span>
                       {c.rating?.avg && <Stars value={c.rating.avg} className="ml-auto" />}
-                      <span className={cx('font-semibold', c.booked >= c.capacity ? 'text-red-300' : 'text-white')}>{c.booked}/{c.capacity}</span>
+                      <span className={cx('font-semibold', c.booked >= c.capacity ? 'text-red-300' : 'text-white')}>{c.booked}/{c.capacity}{c.waiting ? <span className="text-amber-300"> +{c.waiting}</span> : null}</span>
                     </div>
                   </button>
                 ))}

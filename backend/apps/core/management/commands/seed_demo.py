@@ -264,6 +264,7 @@ class Command(BaseCommand):
                                  used_at=timezone.now() - timedelta(days=35), used_branch=carolina)
         GuestPass.objects.create(gym=gym, member=star, guest_name="Martín Vega", date=today + timedelta(days=2))
         self._community(gym, owner_m, coach1, members, star, carolina, cumbaya, today, rng)
+        self._crm(gym, owner_m, admin, coach1, members, star, plans, carolina, cumbaya, today, rng)
         for m in members[1:14]:
             r = rng.choice(routines)
             RoutineAssignment.objects.create(gym=gym, routine=r, member=m, assigned_by=rng.choice(coaches).user, start_date=today - timedelta(days=rng.randint(10, 50)))
@@ -275,6 +276,114 @@ class Command(BaseCommand):
             f"recepcion@demo.com, recepcion.cumbaya@demo.com, entrenador@demo.com "
             f"o socio@demo.com y la contraseña {PASSWORD}. Código para socios: FUERZA"
         ))
+
+    def _crm(self, gym, owner, reception, coach, members, star, plans, carolina, cumbaya, today, rng):
+        """Prospectos en el embudo, una clase llena con lista de espera y avisos de retención."""
+        from apps.classes.models import WaitlistEntry
+        from apps.crm.models import Lead, LeadActivity, MemberNudge
+
+        klasses = list(GymClass.objects.filter(gym=gym, is_active=True))
+
+        def trial_for(branch, days_ahead):
+            options = [c for c in klasses if c.branch_id in (branch.id, None)]
+            c = rng.choice(options)
+            day = today + timedelta(days=((c.weekday - today.weekday()) % 7) or 7)
+            if days_ahead < 0:
+                day -= timedelta(days=7)
+            return c, day
+
+        people = [
+            # nombre, apellido, fuente, estado, días desde que llegó, objetivo, sede
+            ("Camila", "Ortega", "instagram", "new", 0, "Bajar 5 kg antes de la playa", carolina),
+            ("Joaquín", "Paredes", "web", "new", 1, "Mi primera dominada", cumbaya),
+            ("Fernanda", "Ibarra", "tiktok", "new", 2, "Tonificar y ganar fuerza", carolina),
+            ("Martina", "Zambrano", "whatsapp", "contacted", 4, "Entrenar con amigas en la mañana", carolina),
+            ("Sebastián", "Cevallos", "referral", "contacted", 6, "Volver a entrenar después de una lesión", cumbaya),
+            ("Doménica", "Arias", "facebook", "contacted", 9, "Bajar de peso", carolina),
+            ("Nicolás", "Villacís", "instagram", "trial", 3, "Aprender handstand", carolina),
+            ("Paula", "Granda", "walk_in", "trial", 5, "Mejorar postura", cumbaya),
+            ("Esteban", "Rivas", "web", "trial", 7, "Ganar masa muscular", carolina),
+            ("Antonella", "Cruz", "referral", "trial_done", 8, "Front lever algún día", carolina),
+            ("Mateo", "Salgado", "instagram", "trial_done", 11, "Ponerse en forma para el trabajo", cumbaya),
+            ("Gabriela", "Endara", "walk_in", "lost", 21, "Bajar de peso", carolina),
+            ("Tomás", "Haro", "facebook", "lost", 27, "Ganar fuerza", cumbaya),
+            ("Renata", "Freire", "tiktok", "lost", 33, "Flexibilidad", carolina),
+        ]
+        lost_reasons = ["Horarios no le sirven", "Precio", "Se fue a otro gimnasio"]
+        staff = [owner, reception, coach]
+        for i, (fn, ln, source, status, ago, goal, branch) in enumerate(people):
+            created = timezone.now() - timedelta(days=ago, hours=rng.randint(1, 9))
+            lead = Lead.objects.create(
+                gym=gym, branch=branch, first_name=fn, last_name=ln, phone=f"09{rng.randint(60000000, 99999999)}",
+                email=f"{fn.lower()}.{ln.lower()}@correo.com".replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o"),
+                source=source, goal=goal, status=status, assigned_to=staff[i % 3], interest=rng.choice([plans["Mensual"], plans["Trimestral"], None]),
+                referred_by=rng.choice(members[:20]) if source == "referral" else None,
+            )
+            log = [("status", f"Registrado como prospecto ({lead.get_source_display()})", created)]
+            if status != "new":
+                log.append(("whatsapp", rng.choice(["Le mandé horarios y precios. Pregunta por las clases de la mañana.",
+                                                     "Respondió rápido, quiere probar esta semana.",
+                                                     "Le conté de la clase gratis, quedó en confirmar."]), created + timedelta(hours=5)))
+            if status in ("trial", "trial_done"):
+                c, day = trial_for(branch, -1 if status == "trial_done" else 1)
+                lead.trial_class, lead.trial_date = c, day
+                log.append(("status", "Contactado → Clase de prueba agendada", created + timedelta(days=1)))
+            if status == "trial_done":
+                log.append(("status", "Clase de prueba agendada → Vino a la prueba", timezone.now() - timedelta(days=rng.randint(1, 3))))
+                log.append(("note", "Le gustó mucho la clase. Quiere el trimestral si le hacemos precio.", timezone.now() - timedelta(days=1)))
+            if status == "lost":
+                lead.lost_reason = lost_reasons[i % 3]
+                log.append(("call", "No contestó dos veces.", created + timedelta(days=3)))
+                log.append(("status", f"Contactado → Perdido: {lead.lost_reason}", created + timedelta(days=8)))
+            if status in ("new", "contacted", "trial_done"):
+                lead.next_follow_up = today + timedelta(days=rng.choice([-2, -1, 0, 0, 1, 2])) if status != "new" else today
+            elif status == "trial":
+                lead.next_follow_up = lead.trial_date
+            lead.save()
+            Lead.objects.filter(pk=lead.pk).update(created_at=created)
+            for kind, text, at in log:
+                a = LeadActivity.objects.create(lead=lead, kind=kind, text=text, created_by=staff[i % 3].user)
+                LeadActivity.objects.filter(pk=a.pk).update(created_at=at)
+        # los socios nuevos de este mes llegaron como prospectos
+        recent = [m for m in members if m.joined_on >= today - timedelta(days=30) and not hasattr(m, "lead")][:7]
+        for j, m in enumerate(recent):
+            came = timezone.make_aware(datetime.combine(m.joined_on, time(10))) - timedelta(days=rng.randint(3, 9))
+            lead = Lead.objects.create(gym=gym, branch=m.home_branch, first_name=m.user.first_name, last_name=m.user.last_name, phone=m.user.phone,
+                                       source=["instagram", "referral", "walk_in", "web", "tiktok", "instagram", "whatsapp"][j], status="won",
+                                       member=m, won_at=timezone.make_aware(datetime.combine(m.joined_on, time(11))), assigned_to=staff[j % 3])
+            Lead.objects.filter(pk=lead.pk).update(created_at=came)
+            a = LeadActivity.objects.create(lead=lead, kind="status", text="Se inscribió como socio", created_by=staff[j % 3].user)
+            LeadActivity.objects.filter(pk=a.pk).update(created_at=lead.won_at)
+
+        # una clase llena con lista de espera (Valeria está en la fila)
+        upcoming = sorted((c for c in klasses if c.branch_id == carolina.id and c.weekday != today.weekday()),
+                          key=lambda c: (c.weekday - today.weekday()) % 7)
+        c = upcoming[0]
+        day = today + timedelta(days=(c.weekday - today.weekday()) % 7)
+        ClassBooking.objects.filter(gym_class=c, member=star, date=day).delete()
+        taken = set(ClassBooking.objects.filter(gym_class=c, date=day).exclude(status="cancelled").values_list("member_id", flat=True))
+        pool = [m for m in members if m.id not in taken and m != star]
+        rng.shuffle(pool)
+        while len(taken) < c.capacity and pool:
+            m = pool.pop()
+            ClassBooking.objects.update_or_create(gym=gym, gym_class=c, member=m, date=day, defaults={"status": "booked"})
+            taken.add(m.id)
+        for k, m in enumerate([pool.pop(), star, pool.pop()]):
+            w = WaitlistEntry.objects.create(gym=gym, gym_class=c, member=m, date=day)
+            WaitlistEntry.objects.filter(pk=w.pk).update(created_at=timezone.now() - timedelta(hours=10 - k * 3))
+
+        # algunos socios con plan vigente dejaron de venir: son los que aparecen en riesgo
+        for m in members[28:36]:
+            away = rng.randint(15, 32)
+            CheckIn.objects.filter(member=m, checked_in_at__gte=timezone.now() - timedelta(days=away)).delete()
+
+        # avisos de retención que ya se mandaron
+        from apps.crm.retention import TEMPLATES
+
+        for m in members[30:33]:
+            MemberNudge.objects.create(gym=gym, member=m, kind="miss_you", created_by=owner.user,
+                                       message=TEMPLATES["miss_you"][1].format(name=m.user.first_name, days=16, gym=gym.name))
+            MemberNudge.objects.filter(member=m).update(created_at=timezone.now() - timedelta(days=3))
 
     # --- ayudantes -------------------------------------------------------------------------------
     def _user(self, email, first, last, phone=""):

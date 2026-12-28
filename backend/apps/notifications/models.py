@@ -19,6 +19,7 @@ class Notification(models.Model):
         BIRTHDAY = "birthday", "Cumpleaños"
         GUEST = "guest", "Invitados"
         STAFF = "staff", "Equipo"
+        CLASS = "class", "Clases"
 
     gym = models.ForeignKey("gyms.Gym", on_delete=models.CASCADE, related_name="notifications")
     recipient = models.ForeignKey("gyms.GymMember", on_delete=models.CASCADE, related_name="notifications")

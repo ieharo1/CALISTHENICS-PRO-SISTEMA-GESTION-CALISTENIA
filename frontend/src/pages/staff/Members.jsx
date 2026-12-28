@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Download, UserPlus, Users } from 'lucide-react'
+import { Download, FileSpreadsheet, UserPlus, Users } from 'lucide-react'
 import api from '../../lib/api'
 import { useApi, useDebounced } from '../../lib/useApi'
 import { date, MEMBER_STATUS } from '../../lib/format'
@@ -8,6 +8,7 @@ import { useRole } from '../../store/session'
 import { Avatar, Badge, Button, Card, Empty, PageHeader, Pagination, SearchBox, Skeleton, Tabs } from '../../components/ui'
 import MemberForm from '../../components/MemberForm'
 import InviteLink from '../../components/InviteLink'
+import ImportMembers from '../../components/ImportMembers'
 
 const TABS = [
   { value: '', label: 'Todos' },
@@ -24,6 +25,7 @@ export default function Members() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [creating, setCreating] = useState(params.get('nuevo') === '1')
+  const [importing, setImporting] = useState(false)
   const [invite, setInvite] = useState(null)
   const status = params.get('status') || ''
   const q = useDebounced(search)
@@ -48,6 +50,7 @@ export default function Members() {
         actions={
           <>
             <Button variant="secondary" icon={Download} onClick={exportCsv}>Exportar</Button>
+            {isManager && <Button variant="secondary" icon={FileSpreadsheet} onClick={() => setImporting(true)}>Importar</Button>}
             {isManager && <Button icon={UserPlus} onClick={() => setCreating(true)}>Nuevo socio</Button>}
           </>
         }
@@ -112,6 +115,7 @@ export default function Members() {
           onSaved={(m) => { reload(); if (m.invitation) setInvite({ member: m, invitation: m.invitation }) }} />
       )}
       <InviteLink data={invite} onClose={() => setInvite(null)} />
+      <ImportMembers open={importing} onClose={() => setImporting(false)} onDone={reload} />
     </div>
   )
 }

@@ -4,7 +4,7 @@ from apps.core.serializers import GymScopedPrimaryKeyField
 from apps.gyms.models import Branch, GymMember
 from apps.memberships.serializers import MemberMiniSerializer
 
-from .models import ClassBooking, GymClass
+from .models import ClassBooking, GymClass, WaitlistEntry
 
 
 class GymClassSerializer(serializers.ModelSerializer):
@@ -54,5 +54,35 @@ class BookingSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"date": "No se puede reservar una fecha pasada."})
         taken = ClassBooking.objects.filter(gym_class=klass, date=date).exclude(status="cancelled").count()
         if taken >= klass.capacity:
-            raise serializers.ValidationError("La clase ya está llena.")
+            raise serializers.ValidationError("La clase ya está llena. Puedes anotarte en la lista de espera.")
+        return attrs
+
+
+class WaitlistSerializer(serializers.ModelSerializer):
+    member = MemberMiniSerializer(read_only=True)
+    class_id = GymScopedPrimaryKeyField(source="gym_class", queryset=GymClass.objects.filter(is_active=True), write_only=True)
+    member_id = GymScopedPrimaryKeyField(source="member", queryset=GymMember.objects.all(), write_only=True, required=False)
+    class_name = serializers.CharField(source="gym_class.name", read_only=True)
+    start_time = serializers.TimeField(source="gym_class.start_time", read_only=True, format="%H:%M")
+    position = serializers.SerializerMethodField()
+
+    class Meta:
+        model = WaitlistEntry
+        fields = ["id", "class_id", "class_name", "start_time", "member", "member_id", "date", "status", "position", "created_at"]
+        read_only_fields = ["status", "created_at"]
+        validators = []
+
+    def get_position(self, obj):
+        from .waitlist import position
+
+        return position(obj) if obj.status == "waiting" and obj.pk else None
+
+    def validate(self, attrs):
+        from django.utils import timezone
+
+        klass, day = attrs["gym_class"], attrs["date"]
+        if day.weekday() != klass.weekday:
+            raise serializers.ValidationError({"date": f"Esta clase es los {klass.get_weekday_display().lower()}."})
+        if day < timezone.localdate():
+            raise serializers.ValidationError({"date": "Esa fecha ya pasó."})
         return attrs
