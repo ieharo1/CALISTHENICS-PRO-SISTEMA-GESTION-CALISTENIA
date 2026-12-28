@@ -1,35 +1,78 @@
-# Calisthenics Pro - Sistema de Gestión de Calistenia
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Calisthenics Pro" width="100%">
+</p>
 
-Sistema completo de gestión de calistenia con arquitectura moderna desacoplada. Permite crear rutinas, registrar entrenamientos, y seguir el progreso personal.
+<p align="center"><b>Tu sistema de calistenia: arma rutinas, registra cada entreno y mira cómo subes de nivel.</b></p>
 
----
+<p align="center">
+Crea rutinas con tus ejercicios, registra series, repeticiones y cómo te sentiste en cada sesión, y sigue tu progreso con gráficas por ejercicio. Una API Django REST con login JWT, un frontend React rápido y todo empaquetado para levantarse con <code>docker-compose up</code> en tu propio servidor.
+</p>
 
-## 📋 Características
+<p align="center">
+  <img alt="Licencia" src="https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-lightgrey">
+  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-%F0%9F%8F%A0-2ea44f">
+  <img alt="Django" src="https://img.shields.io/badge/Django-4.2-092E20?logo=django&logoColor=white">
+  <img alt="DRF" src="https://img.shields.io/badge/DRF-3.14-A30000?logo=django&logoColor=white">
+  <img alt="JWT" src="https://img.shields.io/badge/auth-JWT-000000?logo=jsonwebtokens&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white">
+  <br>
+  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white">
+  <img alt="TailwindCSS" src="https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white">
+  <img alt="Último commit" src="https://img.shields.io/github/last-commit/ieharo1/CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA?label=último%20commit">
+</p>
 
-### Backend (Django REST API)
-- API RESTful con Django REST Framework
-- Autenticación JWT (login, registro, refresh tokens)
-- Apps modulares: Users, Routines, Workouts, Progress
-- CRUD completo para todas las entidades
-- Filtros, búsqueda y paginación
-- Permisos por usuario
-- PostgreSQL como base de datos
-
-### Frontend (React + Vite)
-- React 18 con Vite
-- TailwindCSS para estilos
-- Zustand para estado global
-- Rutas protegidas con autenticación JWT
-- Páginas: Login, Registro, Dashboard, Rutinas, Ejercicios, Entrenamientos, Progreso, Perfil
-- Gráficas de progreso con Recharts
-- Diseño responsive
-
-### DevOps
-- Docker y Docker Compose
-- Nginx como proxy inverso
-- Variables de entorno (.env)
+<!-- CAPTURAS -->
 
 ---
+
+## 💡 ¿Por qué?
+
+La mayoría de apps de entrenamiento te encierran en su servidor, te piden suscripción o desaparecen cuando cierra la empresa. **Calisthenics Pro corre donde tú quieras**: tus rutinas, tus entrenos y tu progreso viven en tu propia base PostgreSQL. Está pensado para la calistenia, donde lo que cuenta son las repeticiones, las series y avanzar de flexiones a muscle-ups, no solo el peso.
+
+## ✨ Funciones
+
+| | |
+|---|---|
+| 🏠 **Dashboard** | Entrenamientos, minutos, promedio por sesión y calorías del último mes, tus rutinas y tus últimas sesiones de un vistazo. |
+| 📋 **Rutinas** | Crea rutinas a tu medida, agrega ejercicios con series y repeticiones, y márcalas como públicas para compartirlas. |
+| 🤸 **Ejercicios** | Catálogo con 20 ejercicios de calistenia precargados, por grupo muscular y dificultad, con búsqueda y filtros. |
+| 🏋️ **Entrenamientos** | Registra cada sesión: rutina, duración, calorías, series y reps por ejercicio, notas y cómo te sentiste (😄 a 😩). |
+| 📈 **Progreso** | Guarda reps, series y peso por ejercicio y míralo en gráficas con Recharts para ver tu evolución. |
+| 👤 **Perfil** | Edita tus datos y cambia tu contraseña. |
+| 🔐 **Cuentas seguras** | Registro e inicio de sesión con JWT, renovación automática del token y datos separados por usuario. |
+| 🐳 **Docker Compose** | PostgreSQL, API y frontend se levantan juntos con un `docker-compose up`. |
+
+## 🚀 Inicio rápido
+
+```bash
+git clone https://github.com/ieharo1/CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA.git
+cd CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA
+cp .env.example .env            # edita tus valores
+docker-compose up --build -d
+
+# Carga los 20 ejercicios de ejemplo
+docker-compose exec backend python manage.py loaddata apps/routines/fixtures/exercises.json
+
+# (Opcional) usuario administrador
+docker-compose exec backend python manage.py createsuperuser
+```
+
+Luego abre:
+
+- **App:** http://localhost
+- **API:** http://localhost:8000/api/v1/
+- **Admin de Django:** http://localhost:8000/admin/
+
+## 🧱 Stack
+
+| Capa | Tecnología |
+|---|---|
+| **Backend** | Django 4.2, Django REST Framework, SimpleJWT, django-filter, django-cors-headers, Gunicorn, WhiteNoise |
+| **Base de datos** | PostgreSQL 15 |
+| **Frontend** | React 18, Vite 5, TailwindCSS 3, Zustand, React Router 6, Recharts, Axios, lucide-react, react-hot-toast |
+| **DevOps** | Docker, Docker Compose, Nginx |
 
 ## 🏗️ Arquitectura
 
@@ -46,137 +89,65 @@ Sistema completo de gestión de calistenia con arquitectura moderna desacoplada.
 └─────────────────────────────────────────────────────────┘
 ```
 
----
+<details>
+<summary><b>📁 Estructura del proyecto</b></summary>
 
-## 🚀 Instalación y Ejecución
-
-### Requisitos Previos
-- Docker y Docker Compose
-- Git
-
-### 1. Clonar el Repositorio
-
-```bash
-git clone <repository-url>
-cd professional-network-data-extractor
+```
+CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA/
+├── backend/                    # API Django
+│   ├── apps/
+│   │   ├── users/              # Usuarios y autenticación
+│   │   ├── routines/           # Rutinas y ejercicios
+│   │   ├── workouts/           # Registros de entrenamiento
+│   │   └── progress/           # Seguimiento de progreso
+│   ├── config/                 # Configuración Django
+│   ├── manage.py
+│   ├── requirements.txt
+│   └── Dockerfile
+├── frontend/                   # Aplicación React
+│   ├── src/
+│   │   ├── api/                # Servicios API (axios)
+│   │   ├── components/         # Componentes reutilizables
+│   │   ├── pages/              # Páginas de la aplicación
+│   │   ├── store/              # Estado global (Zustand)
+│   │   └── routes/             # Rutas protegidas
+│   ├── package.json
+│   ├── vite.config.js
+│   └── Dockerfile
+├── docs/assets/                # Banner y capturas del README
+├── nginx/                      # Proxy inverso opcional (puerto 8080)
+├── docker-compose.yml
+└── .env.example
 ```
 
-### 2. Configurar Variables de Entorno
+</details>
 
-```bash
-# Copiar archivo de ejemplo
-cp .env.example .env
+<details>
+<summary><b>🔧 Desarrollo local (sin Docker)</b></summary>
 
-# Editar el archivo .env con tus valores
-```
-
-### 3. Levantar el Sistema con Docker
-
-```bash
-# Construir y levantar todos los servicios
-docker-compose up --build -d
-
-# Ver los logs
-docker-compose logs -f
-```
-
-### 4. Cargar Datos Iniciales (Ejercicios)
-
-```bash
-# Ejecutar el comando para cargar ejercicios de ejemplo
-docker-compose exec backend python manage.py loaddata apps/routines/fixtures/exercises.json
-```
-
-### 5. Crear Superusuario (Opcional)
-
-```bash
-docker-compose exec backend python manage.py createsuperuser
-```
-
-### 6. Acceder al Sistema
-
-- **Frontend:** http://localhost
-- **Backend API:** http://localhost:8000/api/v1/
-- **Admin Django:** http://localhost:8000/admin/
-
----
-
-## 🔧 Desarrollo Local (sin Docker)
-
-### Backend
+**Backend**
 
 ```bash
 cd backend
-
-# Crear entorno virtual
 python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# o venv\Scripts\activate  # Windows
-
-# Instalar dependencias
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-# Configurar base de datos PostgreSQL
-# Crear la base de datos y configurar .env
-
-# Ejecutar migraciones
+# Crea la base PostgreSQL y configura .env
 python manage.py migrate
-
-# Cargar datos iniciales
 python manage.py loaddata apps/routines/fixtures/exercises.json
-
-# Crear superusuario
 python manage.py createsuperuser
-
-# Ejecutar servidor
 python manage.py runserver
 ```
 
-### Frontend
+**Frontend**
 
 ```bash
 cd frontend
-
-# Instalar dependencias
 npm install
-
-# Ejecutar servidor de desarrollo
 npm run dev
 ```
 
----
-
-## 📁 Estructura del Proyecto
-
-```
-professional-network-data-extractor/
-├── backend/                    # API Django
-│   ├── apps/
-│   │   ├── users/             # Usuarios y autenticación
-│   │   ├── routines/          # Rutinas y ejercicios
-│   │   ├── workouts/          # Registros de entrenamiento
-│   │   └── progress/          # Seguimiento de progreso
-│   ├── config/                # Configuración Django
-│   ├── manage.py
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   └── .env.example
-├── frontend/                   # Aplicación React
-│   ├── src/
-│   │   ├── api/               # Servicios API (axios)
-│   │   ├── components/        # Componentes reutilizables
-│   │   ├── pages/             # Páginas de la aplicación
-│   │   ├── store/             # Estado global (Zustand)
-│   │   ├── hooks/             # Hooks personalizados
-│   │   └── routes/            # Rutas y protección
-│   ├── package.json
-│   ├── vite.config.js
-│   ├── tailwind.config.js
-│   └── Dockerfile
-├── docker-compose.yml
-├── .env.example
-└── README.md
-```
+</details>
 
 ---
 
@@ -315,8 +286,7 @@ Para desplegar en producción:
 5. Configurar backups de PostgreSQL
 6. Considerar usar Redis para cache
 
-```
-```
+---
 
 ## 👨‍💻 Desarrollado por Isaac Esteban Haro Torres
 
@@ -328,8 +298,6 @@ Para desplegar en producción:
 - 📱 **WhatsApp:** [+593 988055517](https://wa.me/593988055517)
 - 💻 **GitHub:** [ieharo1](https://github.com/ieharo1)
 - 🌐 **Portafolio:** [ieharo1.github.io](https://ieharo1.github.io/portafolio-isaac.haro/)
-
----
 
 ## 📄 Licencia
 

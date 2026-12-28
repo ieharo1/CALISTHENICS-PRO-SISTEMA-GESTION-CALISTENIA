@@ -39,7 +39,6 @@ class WorkoutLogViewSet(viewsets.ModelViewSet):
             WorkoutLog.objects.filter(user=self.request.user)
             .select_related("routine")
             .prefetch_related("workout_exercises__exercise")
-            .annotate(total_exercises=Count("workout_exercises"))
         )
 
     def get_serializer_class(self):
