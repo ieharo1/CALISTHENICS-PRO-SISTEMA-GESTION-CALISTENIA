@@ -103,11 +103,26 @@ def create_order(*, gym, branch, items, by=None, member=None, customer_name="", 
                     if line["product"].track_stock:
                         move_stock(line["product"], branch, -line["quantity"], StockMovement.Kind.SALE, by=by,
                                    reason=f"Venta {order.number}", order=order)
+                if not paid:
+                    transaction.on_commit(lambda o=order: _notify_new_app_order(o))
                 return order
         except IntegrityError:
             if attempt == 2:
                 raise
     return None
+
+
+def _notify_new_app_order(order):
+    from apps.core.access import has_perm
+    from apps.gyms.models import GymMember
+    from apps.notifications.services import notify
+
+    staff = [m for m in GymMember.objects.filter(gym=order.gym, is_active=True, role__in=GymMember.STAFF_ROLES).select_related("user", "gym")
+             if has_perm(m, "store.sell") and (m.allowed_branch_ids() is None or order.branch_id in m.allowed_branch_ids())]
+    notify(staff, kind="staff", title=f"Pedido {order.number} de {order.customer_name}",
+           body=f"{order.items.count()} productos por {order.total}. Lo retira en {order.branch.name}.", link="/tienda/ventas?status=pending", email=False)
+    notify([order.member], kind="order", title=f"Reservaste el pedido {order.number}",
+           body=f"Total {order.total}. Págalo y retíralo en recepción de {order.branch.name}.", link="/mis-compras", email=True)
 
 
 @transaction.atomic
@@ -119,6 +134,11 @@ def pay_order(order, method, by=None):
         raise ValidationError({"method": "Elige cómo pagó el cliente."})
     order.status, order.method, order.paid_at = Order.Status.PAID, method, timezone.now()
     order.save(update_fields=["status", "method", "paid_at", "updated_at"])
+    if order.member_id and order.channel == Order.Channel.APP:
+        from apps.notifications.services import notify
+
+        transaction.on_commit(lambda: notify([order.member], kind="order", title=f"Retiraste tu pedido {order.number}",
+                                             body=f"Pagaste {order.total} en {order.branch.name}. ¡Gracias por tu compra!", link="/mis-compras", email=False))
     return order
 
 

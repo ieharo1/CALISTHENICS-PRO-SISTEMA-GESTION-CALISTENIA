@@ -144,6 +144,7 @@ class GymMember(TimeStampedModel):
         Branch, blank=True, related_name="staff", verbose_name="sedes donde trabaja",
         help_text="Solo para el equipo. Vacío: todas las sedes.",
     )
+    email_notifications = models.BooleanField("recibir avisos por correo", default=True)
     height_cm = models.DecimalField("estatura (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
     joined_on = models.DateField("fecha de ingreso", default=timezone.localdate)
     birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)

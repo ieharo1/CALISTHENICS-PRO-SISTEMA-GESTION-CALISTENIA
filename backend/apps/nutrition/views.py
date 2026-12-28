@@ -33,6 +33,10 @@ class NutritionPlanViewSet(GymModelViewSet):
     def perform_create(self, serializer):
         plan = serializer.save(gym=self.gym, created_by=self.membership)
         audit(self.request, "nutrition.create", f"Asignó el plan de nutrición {plan.name} a {plan.member.user.get_full_name()}", plan)
+        from apps.notifications.services import notify
+
+        notify([plan.member], kind="training", title="Tienes un plan de nutrición nuevo",
+               body=f"{plan.name}: {plan.calories} kcal al día, armado por {self.request.user.get_full_name()}.", link="/nutricion")
 
     def perform_update(self, serializer):
         plan = serializer.save()

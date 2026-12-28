@@ -15,6 +15,7 @@ import {
 } from '../../components/ui'
 import { BarsChart } from '../../components/charts'
 import ProductTile, { CATEGORIES } from '../../components/ProductTile'
+import { Stars } from '../../components/Stars'
 import InvoiceModal from '../../components/InvoiceModal'
 
 const METHODS = [['cash', 'Efectivo', Banknote], ['transfer', 'Transferencia', ArrowLeftRight], ['card', 'Tarjeta', CreditCard]]
@@ -137,6 +138,7 @@ function Pos({ invoicing }) {
                   <div className="min-w-0 px-1">
                     <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-white">{p.name}</p>
                     <p className="text-xs text-ink-500">{p.brand || CATEGORIES[p.category]?.label}</p>
+                    {p.rating?.avg && <Stars value={p.rating.avg} count={p.rating.count} className="mt-1" />}
                   </div>
                   <div className="mt-auto flex items-end justify-between gap-2 px-1">
                     <span className="num text-xl text-white">{money(p.price_with_tax)}</span>

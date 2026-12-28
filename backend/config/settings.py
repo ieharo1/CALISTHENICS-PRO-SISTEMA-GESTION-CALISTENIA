@@ -49,6 +49,8 @@ LOCAL_APPS = [
     "apps.store",
     "apps.invoicing",
     "apps.staff",
+    "apps.notifications",
+    "apps.community",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -215,3 +217,14 @@ LOGGING = {
 if "test" in os.sys.argv:
     REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+# Correo. Por defecto se escribe en la consola del servidor: no se envía nada a nadie.
+# Para enviar correos de verdad hay que configurar un servidor SMTP con estas variables.
+EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="Calisthenics Pro <no-responder@calisthenics.local>")
+EMAIL_HOST = config("EMAIL_HOST", default="localhost")
+EMAIL_PORT = config("EMAIL_PORT", default=25, cast=int)
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=False, cast=bool)

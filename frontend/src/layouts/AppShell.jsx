@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Apple, BadgeCheck, BarChart3, Bell, BookOpen, CalendarDays, ChevronDown, CreditCard, Crown, Dumbbell, FileBarChart, FileText, History as HistoryIcon, Home, LayoutDashboard, ListChecks, LogOut, MapPin, Menu, Plus, QrCode, Receipt, Scale, ScanLine, Settings, ShoppingBag, User, Users, UsersRound, X,
+  Apple, BadgeCheck, BarChart3, Bell, BookOpen, CalendarDays, ChevronDown, CreditCard, Crown, Dumbbell, FileBarChart, FileText, Handshake, History as HistoryIcon, Home, LayoutDashboard, ListChecks, LogOut, MapPin, Megaphone, Menu, Plus, QrCode, Receipt, Scale, ScanLine, Settings, ShoppingBag, User, Users, UsersRound, X,
 } from 'lucide-react'
 import api from '../lib/api'
-import { cx, hexToRgb, ROLE_LABEL } from '../lib/format'
+import { cx, hexToRgb, ROLE_LABEL, timeAgo } from '../lib/format'
 import { homePathFor, useBranch, useCan, useMembership, useRole, useSession } from '../store/session'
 import { useApi } from '../lib/useApi'
 import { Avatar } from '../components/ui'
@@ -27,12 +27,14 @@ const STAFF_NAV = [
   { section: 'Administración' },
   { to: '/reportes', label: 'Reportes', icon: FileBarChart, perm: ['reports.view'] },
   { to: '/equipo', label: 'Equipo', icon: UsersRound, perm: ['team.manage'] },
+  { to: '/comunidad', label: 'Comunidad', icon: Megaphone, perm: ['news.manage', 'reports.view'] },
   { to: '/historial-cambios', label: 'Historial de cambios', icon: HistoryIcon, perm: ['audit.view'] },
   { to: '/ajustes', label: 'Ajustes', icon: Settings, perm: ['settings.manage', 'branches.manage'] },
 ]
 
 const MEMBER_NAV = [
   { to: '/inicio', label: 'Inicio', icon: Home },
+  { to: '/novedades', label: 'Novedades', icon: Megaphone },
   { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3 },
   { to: '/historial', label: 'Historial', icon: Dumbbell },
   { to: '/mi-pase', label: 'Mi pase de entrada', icon: QrCode },
@@ -45,6 +47,7 @@ const MEMBER_NAV = [
   { to: '/catalogo', label: 'Tienda', icon: ShoppingBag },
   { to: '/mis-compras', label: 'Mis compras', icon: Receipt },
   { to: '/vip', label: 'Club VIP', icon: Crown },
+  { to: '/auspiciantes', label: 'Auspiciantes', icon: Handshake },
 ]
 
 const MOBILE_MEMBER = [
@@ -167,21 +170,60 @@ const TONE_DOT = { amber: 'bg-amber-400', red: 'bg-red-400', green: 'bg-emerald-
 
 function AlertsBell({ className, up = false }) {
   const { data } = useApi('/gym/alerts/')
+  const { data: notes, reload } = useApi('/notifications/', { page_size: 8 })
   const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState('notes')
   const navigate = useNavigate()
-  const count = data?.count || 0
+  const alerts = data?.count || 0
+  const unread = notes?.unread || 0
+  const count = alerts + unread
+  const go = async (n) => {
+    setOpen(false)
+    if (!n.read_at) { await api.post(`/notifications/${n.id}/read/`).catch(() => {}); reload() }
+    if (n.link) navigate(n.link)
+  }
+  const readAll = async () => { await api.post('/notifications/read_all/').catch(() => {}); reload() }
   return (
     <div className={cx('relative', className)}>
-      <button onClick={() => setOpen((v) => !v)} aria-label={`Avisos: ${count}`} className="relative grid h-10 w-10 place-items-center rounded-xl text-ink-300 ring-1 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white">
+      <button onClick={() => { setOpen((v) => !v); if (!open) reload() }} aria-label={`Notificaciones: ${count}`} className="relative grid h-10 w-10 place-items-center rounded-xl text-ink-300 ring-1 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white">
         <Bell className="h-[18px] w-[18px]" />
-        {count > 0 && <span className="num absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-brand px-1 text-xs text-white">{count}</span>}
+        {count > 0 && <span className="num absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-brand px-1 text-xs text-white">{count > 99 ? '99+' : count}</span>}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className={cx('absolute z-40 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-850 shadow-2xl', up ? 'bottom-full left-0 mb-2' : 'right-0 top-full mt-2')}>
-            <p className="border-b border-white/[0.06] px-4 py-3 text-sm font-semibold text-white">Avisos de hoy</p>
-            {count ? (
+          <div className={cx('absolute z-40 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-850 shadow-2xl', up ? 'bottom-full left-0 mb-2' : 'right-0 top-full mt-2')}>
+            <div className="flex items-center gap-1 border-b border-white/[0.06] p-2">
+              {[['notes', 'Notificaciones', unread], ['alerts', 'Avisos de hoy', alerts]].map(([k, label, n]) => (
+                <button key={k} onClick={() => setTab(k)} className={cx('flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold', tab === k ? 'bg-white/[0.08] text-white' : 'text-ink-400 hover:text-white')}>
+                  {label}{n > 0 && <span className="num rounded-full bg-brand/20 px-1.5 text-xs text-brand">{n}</span>}
+                </button>
+              ))}
+            </div>
+            {tab === 'notes' ? (
+              notes?.results?.length ? (
+                <>
+                  <ul className="max-h-[55vh] overflow-y-auto p-1">
+                    {notes.results.map((n) => (
+                      <li key={n.id}>
+                        <button onClick={() => go(n)} className="flex w-full gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-white/[0.05]">
+                          <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read_at ? 'bg-transparent' : 'bg-brand')} />
+                          <span className="min-w-0">
+                            <span className={cx('block text-sm', n.read_at ? 'text-ink-300' : 'font-semibold text-white')}>{n.title}</span>
+                            {n.body && <span className="line-clamp-2 block text-xs text-ink-400">{n.body}</span>}
+                            <span className="text-[11px] text-ink-500">{n.kind_display} · {timeAgo(n.created_at)}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex justify-between border-t border-white/[0.06] px-4 py-2.5 text-xs font-semibold">
+                    <button className="text-ink-400 hover:text-white" onClick={readAll}>Marcar todo como leído</button>
+                    <button className="text-brand" onClick={() => { setOpen(false); navigate('/notificaciones') }}>Ver todas</button>
+                  </div>
+                </>
+              ) : <p className="px-4 py-6 text-sm text-ink-400">No tienes notificaciones.</p>
+            ) : alerts ? (
               <ul className="max-h-[60vh] overflow-y-auto p-1">
                 {data.results.map((a, i) => (
                   <li key={i}>

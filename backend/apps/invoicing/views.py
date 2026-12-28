@@ -14,7 +14,7 @@ from apps.store.models import Order
 
 from .models import Invoice
 from .serializers import InvoiceCreateSerializer, InvoiceSerializer, InvoiceSettingsSerializer
-from .services import check_settings, invoice_order, invoice_payment, settings_for, simulate_authorization
+from .services import check_settings, email_invoice, invoice_order, invoice_payment, settings_for, simulate_authorization
 
 
 class InvoiceSettingsView(GymScopedMixin, APIView):
@@ -72,6 +72,7 @@ class InvoiceViewSet(GymReadOnlyViewSet):
             inv = invoice_payment(payment, d, by=request.user)
         inv = simulate_authorization(inv)
         audit(request, "invoice.create", f"Emitió la factura {inv.number} a {inv.customer_name} por {inv.total}", inv)
+        email_invoice(inv)
         return Response(InvoiceSerializer(inv, context=self.get_serializer_context()).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])

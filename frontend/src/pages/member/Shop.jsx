@@ -9,6 +9,7 @@ import { useCart } from '../../lib/cart'
 import { useMembership } from '../../store/session'
 import { Button, Empty, Field, PageHeader, SearchBox, Select, Skeleton } from '../../components/ui'
 import ProductTile, { CATEGORIES } from '../../components/ProductTile'
+import { Stars } from '../../components/Stars'
 
 const NO_ITEMS = []
 
@@ -128,6 +129,7 @@ export default function Shop() {
                 <div className="min-w-0 px-1">
                   <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-white">{p.name}</p>
                   <p className="text-xs text-ink-500">{p.brand || p.category_display}</p>
+                  {p.rating?.avg && <Stars value={p.rating.avg} count={p.rating.count} className="mt-1" />}
                 </div>
                 <div className="mt-auto flex items-center justify-between gap-2 px-1">
                   <span className="num text-xl text-white">{money(p.price_with_tax)}</span>

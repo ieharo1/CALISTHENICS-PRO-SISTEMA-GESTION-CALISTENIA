@@ -126,11 +126,20 @@ class MemberListSerializer(serializers.ModelSerializer):
     membership_status = serializers.CharField(read_only=True, default="none")
     membership_status_display = serializers.SerializerMethodField()
     membership_end = serializers.DateField(read_only=True, default=None)
+    rating = serializers.SerializerMethodField()
+
+    def get_rating(self, obj):
+        if obj.role == "member":
+            return None
+        from django.db.models import Avg, Count
+
+        agg = obj.ratings.aggregate(avg=Avg("stars"), count=Count("id"))
+        return {"avg": round(agg["avg"], 1) if agg["avg"] else None, "count": agg["count"]}
 
     class Meta:
         model = GymMember
         fields = [
-            "id", "code", "role", "role_display", "is_active", "joined_on", "user", "trainer", "home_branch",
+            "rating", "id", "code", "role", "role_display", "is_active", "joined_on", "user", "trainer", "home_branch",
             "membership_status", "membership_status_display", "membership_end", "is_vip",
         ]
 

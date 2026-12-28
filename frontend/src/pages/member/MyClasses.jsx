@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, MapPin, Star } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { cx, parseDate, shortDate, WEEKDAYS } from '../../lib/format'
 import { Button, Card, Empty, PageHeader, Progress } from '../../components/ui'
+import { RateModal, Stars } from '../../components/Stars'
 
 const iso = (d) => d.toLocaleDateString('en-CA')
 
@@ -12,6 +13,9 @@ export default function MyClasses() {
   const [start, setStart] = useState(null)
   const { data, reload } = useApi('/classes/week/', start ? { start } : undefined)
   const [busy, setBusy] = useState(null)
+  const [rating, setRating] = useState(null)
+  const { data: mine, reload: reloadMine } = useApi('/ratings/mine/')
+  const myRating = (target, id) => (mine || []).find((r) => r.target === target && r.target_id === id)
   const today = iso(new Date())
   const shift = (n) => {
     const d = parseDate(data.start)
@@ -64,10 +68,20 @@ export default function MyClasses() {
                         </p>
                         <div className="mt-2 flex items-center gap-2"><Progress className="w-24" value={c.booked} max={c.capacity} tone={full ? 'red' : 'brand'} /><span className="text-xs text-ink-500">{c.capacity - c.booked} cupos libres</span></div>
                       </div>
-                      <Button size="sm" variant={c.my_booking ? 'success' : 'secondary'} icon={c.my_booking ? Check : undefined} disabled={past || full} loading={busy === `${c.id}-${c.date}`} onClick={() => toggle(c)}
-                        className={cx(c.my_booking && 'min-w-[110px]')}>
-                        {past ? 'Pasada' : c.my_booking ? 'Reservada' : full ? 'Llena' : 'Reservar'}
-                      </Button>
+                      {past && c.my_booking ? (
+                        <div className="flex flex-col items-end gap-1.5">
+                          {myRating('class', c.id) ? <Stars value={myRating('class', c.id).stars} /> : null}
+                          <Button size="sm" variant="secondary" icon={Star} onClick={() => setRating({ target: 'class', id: c.id, name: c.name })}>{myRating('class', c.id) ? 'Cambiar' : 'Calificar'}</Button>
+                          {c.trainer && !myRating('trainer', c.trainer.id) && (
+                            <button className="text-xs font-semibold text-ink-400 hover:text-white" onClick={() => setRating({ target: 'trainer', id: c.trainer.id, name: c.trainer.name })}>Calificar a {c.trainer.name.split(' ')[0]}</button>
+                          )}
+                        </div>
+                      ) : (
+                        <Button size="sm" variant={c.my_booking ? 'success' : 'secondary'} icon={c.my_booking ? Check : undefined} disabled={past || full} loading={busy === `${c.id}-${c.date}`} onClick={() => toggle(c)}
+                          className={cx(c.my_booking && 'min-w-[110px]')}>
+                          {past ? 'Pasada' : c.my_booking ? 'Reservada' : full ? 'Llena' : 'Reservar'}
+                        </Button>
+                      )}
                     </Card>
                   )
                 })}
@@ -76,6 +90,8 @@ export default function MyClasses() {
           ))}
         </div>
       ) : <Empty icon={CalendarDays} title="No hay clases esta semana" />}
+      <RateModal open={!!rating} onClose={() => setRating(null)} target={rating?.target} targetId={rating?.id} name={rating?.name}
+        current={rating && myRating(rating.target, rating.id)} onDone={reloadMine} />
     </div>
   )
 }

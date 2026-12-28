@@ -137,3 +137,18 @@ def simulate_authorization(invoice):
         invoice.authorization_number, invoice.authorized_at = key, timezone.now()
     invoice.save(update_fields=["status", "messages", "authorization_number", "authorized_at", "updated_at"])
     return invoice
+
+
+def email_invoice(invoice):
+    """Manda la factura al correo del cliente (por el backend de correo configurado; por defecto, la consola)."""
+    from apps.notifications.services import notify, send_email
+
+    lines = "\n".join(f"  {x['quantity']} x {x['description']}: {x['subtotal']}" for x in invoice.lines)
+    body = (f"Hola {invoice.customer_name}:\n\nTe enviamos tu factura electrónica {invoice.number} del {invoice.issue_date:%d/%m/%Y}.\n\n"
+            f"{lines}\n\nIVA: {invoice.tax}\nTotal: {invoice.total}\nClave de acceso: {invoice.access_key}\n\n"
+            "Documento emitido en AMBIENTE DE PRUEBAS: no tiene validez tributaria.")
+    if invoice.customer_email:
+        send_email(invoice.gym, invoice.customer_email, f"Factura {invoice.number}", body, "invoice")
+    if invoice.member_id and invoice.status == Invoice.Status.AUTHORIZED:
+        notify([invoice.member], kind="invoice", title=f"Tu factura {invoice.number} está lista", body=f"Total {invoice.total}.",
+               link=f"/facturas/{invoice.id}", email=False)

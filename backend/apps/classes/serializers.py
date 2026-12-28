@@ -15,11 +15,18 @@ class GymClassSerializer(serializers.ModelSerializer):
     weekday_display = serializers.CharField(source="get_weekday_display", read_only=True)
     branch_id = GymScopedPrimaryKeyField(source="branch", queryset=Branch.objects.all(), required=False, allow_null=True)
     branch_name = serializers.CharField(source="branch.name", read_only=True, default=None)
+    rating = serializers.SerializerMethodField()
+
+    def get_rating(self, obj):
+        from django.db.models import Avg, Count
+
+        agg = obj.ratings.aggregate(avg=Avg("stars"), count=Count("id"))
+        return {"avg": round(agg["avg"], 1) if agg["avg"] else None, "count": agg["count"]}
 
     class Meta:
         model = GymClass
         fields = [
-            "id", "name", "description", "trainer", "trainer_id", "weekday", "weekday_display", "start_time",
+            "rating", "id", "name", "description", "trainer", "trainer_id", "weekday", "weekday_display", "start_time",
             "duration_minutes", "capacity", "room", "color", "is_active", "branch_id", "branch_name",
         ]
 

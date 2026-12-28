@@ -130,6 +130,10 @@ class RoutineViewSet(GymModelViewSet):
                     notes=request.data.get("notes", ""),
                 )
             )
+        from apps.notifications.services import notify
+
+        notify([m for m in members if m.role == "member"], kind="training", title=f"Tienes una rutina nueva: {routine.name}",
+               body=(request.data.get("notes") or f"{request.user.get_full_name()} te asignó esta rutina.")[:400], link="/mis-rutinas")
         return Response(AssignmentSerializer(created, many=True).data, status=status.HTTP_201_CREATED)
 
 

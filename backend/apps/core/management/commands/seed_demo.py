@@ -17,7 +17,12 @@ from apps.attendance.models import CheckIn
 from apps.classes.models import ClassBooking, GymClass
 from apps.core.models import AuditLog
 from apps.gyms.models import Branch, Gym, GymMember
+from apps.classes.models import ClassBooking as Booking
+from apps.community.models import EventRsvp, Post, PostLike, Rating, Sponsor
 from apps.invoicing.models import InvoiceSettings
+from apps.notifications.models import Notification
+from apps.notifications.reminders import run_reminders
+from apps.store.models import OrderItem
 from apps.invoicing.services import invoice_order, invoice_payment
 from apps.memberships.models import GuestPass
 from apps.nutrition.models import Meal, NutritionPlan
@@ -239,6 +244,11 @@ class Command(BaseCommand):
                 ClassBooking.objects.get_or_create(gym=gym, gym_class=c, member=m, date=day,
                                                    defaults={"status": "attended" if day < today else "booked"})
 
+        # la socia demo fue a varias clases esta semana, para que pueda calificarlas
+        for c in GymClass.objects.filter(gym=gym, branch=carolina).order_by("weekday", "start_time"):
+            day = today - timedelta(days=((today.weekday() - c.weekday) % 7) or 7)
+            ClassBooking.objects.update_or_create(gym=gym, gym_class=c, member=star, date=day, defaults={"status": "attended"})
+
         # Rutinas asignadas y entrenamientos
         RoutineAssignment.objects.create(gym=gym, routine=routines[1], member=star, assigned_by=coach1.user, start_date=today - timedelta(days=84),
                                          notes="Valeria, sube 2,5 kg cuando completes todas las series con buena técnica. ¡Vamos por esas 10 dominadas!")
@@ -253,6 +263,7 @@ class Command(BaseCommand):
         GuestPass.objects.create(gym=gym, member=star, guest_name="Daniela Ruiz", guest_id_number=make_cedula(rng), date=today - timedelta(days=35),
                                  used_at=timezone.now() - timedelta(days=35), used_branch=carolina)
         GuestPass.objects.create(gym=gym, member=star, guest_name="Martín Vega", date=today + timedelta(days=2))
+        self._community(gym, owner_m, coach1, members, star, carolina, cumbaya, today, rng)
         for m in members[1:14]:
             r = rng.choice(routines)
             RoutineAssignment.objects.create(gym=gym, routine=r, member=m, assigned_by=rng.choice(coaches).user, start_date=today - timedelta(days=rng.randint(10, 50)))
@@ -429,6 +440,82 @@ class Command(BaseCommand):
                     TimeEntry.objects.create(gym=gym, employee=emp, branch=s.branch or carolina, clock_in=cin,
                                              clock_out=cout if cout < now else None, source="self" if member else "desk",
                                              late_minutes=late_minutes(emp, cin))
+
+    def _community(self, gym, owner, coach, members, star, carolina, cumbaya, today, rng):
+        now = timezone.now()
+        sponsors = [
+            Sponsor.objects.create(gym=gym, name="NutriAndes", category="Nutrición deportiva", tier="gold", color="#22C55E", order=1,
+                                   description="Suplementos y asesoría nutricional en Quito.", benefit="15 % de descuento en suplementos mostrando tu pase",
+                                   promo_code="FUERZA15", website="https://nutriandes.example", phone="02 245 7788", address="Av. Eloy Alfaro N32-10"),
+            Sponsor.objects.create(gym=gym, name="Kinesis Fisioterapia", category="Fisioterapia", tier="gold", color="#3B82F6", order=2,
+                                   description="Rehabilitación de lesiones deportivas y masajes de descarga.", benefit="Primera evaluación gratis para socios",
+                                   phone="02 333 1020", address="Cumbayá, Plaza Modena"),
+            Sponsor.objects.create(gym=gym, name="Café Andino", category="Cafetería", tier="silver", color="#A16207", order=3,
+                                   description="Café de especialidad y batidos de proteína.", benefit="Batido de proteína a $3 los fines de semana"),
+            Sponsor.objects.create(gym=gym, name="Runners Ecuador", category="Ropa y calzado", tier="bronze", color="#EF4444", order=4,
+                                   description="Zapatillas y ropa técnica para entrenar.", benefit="10 % en calzado de entrenamiento", promo_code="RUNFU10"),
+        ]
+        posts = [
+            dict(kind="news", title="Horario especial de fin de año", pinned=True, color="#F97316", ago=2,
+                 body="El 31 de diciembre abrimos de 6:00 a 13:00 y el 1 de enero estaremos cerrados. Del 2 de enero en adelante volvemos al horario normal en las dos sedes."),
+            dict(kind="event", title="Reto de dominadas de enero", color="#A855F7", ago=3, starts=now + timedelta(days=9, hours=2), location="Zona de barras, La Carolina", capacity=30,
+                 body="¿Cuántas dominadas seguidas haces? Inscríbete, entrena con tu coach y compite por un mes gratis. Habrá categorías principiante y avanzado."),
+            dict(kind="promo", title="Enero sin excusas: 20 % en el plan trimestral", color="#22C55E", ago=1, valid=today + timedelta(days=12), code="ENERO20",
+                 body="Renueva o empieza tu plan trimestral antes del 10 de enero y llévate un 20 % de descuento. Pídelo en recepción con el código."),
+            dict(kind="promo", title="15 % en suplementos con NutriAndes", color="#14B8A6", ago=5, valid=today + timedelta(days=40), code="FUERZA15", sponsor=sponsors[0],
+                 body="Nuestro auspiciante te da 15 % de descuento en toda su tienda mostrando tu pase de Fuerza Urbana."),
+            dict(kind="event", title="Clase abierta de movilidad en Cumbayá", color="#3B82F6", ago=6, starts=now + timedelta(days=4, hours=-3), location="Sala 1, Cumbayá", capacity=20, branch=cumbaya,
+                 body="Trae a un amigo a una clase de movilidad guiada por María. Ideal si pasas muchas horas sentado."),
+            dict(kind="news", title="Nuevas barras paralelas en La Carolina", color="#EAB308", ago=9, branch=carolina,
+                 body="Ya instalamos dos juegos de paralelas nuevos y una barra a distinta altura para muscle up. ¡Vengan a estrenarlas!"),
+            dict(kind="promo", title="Socios VIP: toalla de microfibra de regalo", color="#FBBF24", ago=4, valid=today + timedelta(days=20), vip=True,
+                 body="Pasa por recepción y reclama tu toalla de microfibra de regalo por ser parte del club VIP."),
+        ]
+        regular = [m for m in members if m.role == "member"]
+        for d in posts:
+            post = Post.objects.create(gym=gym, kind=d["kind"], title=d["title"], body=d["body"], color=d["color"], pinned=d.get("pinned", False),
+                                       vip_only=d.get("vip", False), promo_code=d.get("code", ""), valid_until=d.get("valid"), starts_at=d.get("starts"),
+                                       location=d.get("location", ""), capacity=d.get("capacity"), branch=d.get("branch"), sponsor=d.get("sponsor"),
+                                       notified=True, created_by=owner if d["kind"] != "event" else coach)
+            Post.objects.filter(pk=post.pk).update(created_at=now - timedelta(days=d["ago"], hours=rng.randint(0, 6)))
+            for m in rng.sample(regular, rng.randint(6, 18)):
+                PostLike.objects.get_or_create(post=post, member=m)
+            if post.kind == "event":
+                for m in rng.sample(regular, rng.randint(5, 12)):
+                    EventRsvp.objects.get_or_create(post=post, member=m)
+            prefix = {"news": "Novedad", "promo": "Promoción", "event": "Evento"}[post.kind]
+            audience = [m for m in regular if not post.branch_id or m.home_branch_id == post.branch_id]
+            if post.vip_only:
+                audience = [m for m in audience if m.subscriptions.filter(plan__is_vip=True, end_date__gte=today).exists()]
+            created = timezone.now() - timedelta(days=d["ago"])
+            Notification.objects.bulk_create([Notification(gym=gym, recipient=m, kind=post.kind, title=f"{prefix}: {post.title}", body=post.body[:280],
+                                                           link="/novedades", emailed=True, read_at=created if d["ago"] > 2 else None) for m in audience])
+        Notification.objects.create(gym=gym, recipient=star, kind="training", title="Tienes un plan de nutrición nuevo", link="/nutricion",
+                                    body="Definición: 1750 kcal al día, armado por Diego Benítez.", read_at=now - timedelta(days=20))
+        # calificaciones de quienes asistieron o compraron
+        comments = {5: ["Excelente clase, salí muerta pero feliz.", "El coach corrige la técnica todo el tiempo.", "La mejor del horario."],
+                    4: ["Muy buena, aunque la sala se llena.", "Me gustó, faltó un poco más de calentamiento."], 3: ["Bien, pero empezó tarde."], 2: ["Demasiada gente ese día."]}
+        seen = set()
+        for b in Booking.objects.filter(gym=gym, status="attended").select_related("gym_class__trainer", "member")[:120]:
+            if b.member_id == star.id or (b.member_id, b.gym_class_id) in seen or rng.random() < 0.35:
+                continue
+            seen.add((b.member_id, b.gym_class_id))
+            stars = rng.choices([5, 4, 3, 2], [50, 32, 12, 6])[0]
+            Rating.objects.create(gym=gym, member=b.member, target="class", gym_class=b.gym_class, stars=stars,
+                                  comment=rng.choice(comments[stars]) if rng.random() < 0.4 else "")
+            if b.gym_class.trainer_id and not Rating.objects.filter(member=b.member, trainer=b.gym_class.trainer).exists() and rng.random() < 0.5:
+                Rating.objects.create(gym=gym, member=b.member, target="trainer", trainer=b.gym_class.trainer, stars=rng.choices([5, 4, 3], [65, 28, 7])[0],
+                                      comment=rng.choice(["Súper paciente y motivador.", "Explica muy bien.", ""]))
+        prod_comments = ["Buen sabor, se disuelve fácil.", "Me duró más de lo que pensaba.", "Precio justo.", "Un poco dulce para mi gusto."]
+        bought = set()
+        for item in OrderItem.objects.filter(order__gym=gym, order__status="paid", order__member__isnull=False).select_related("order__member", "product")[:200]:
+            key = (item.order.member_id, item.product_id)
+            if key in bought or item.order.member_id == star.id or rng.random() < 0.6:
+                continue
+            bought.add(key)
+            Rating.objects.create(gym=gym, member=item.order.member, target="product", product=item.product, stars=rng.choices([5, 4, 3, 2], [45, 35, 14, 6])[0],
+                                  comment=rng.choice(prod_comments) if rng.random() < 0.35 else "")
+        run_reminders(gym)
 
     def _audit(self, gym, owner, reception, reception2, members, carolina, cumbaya, rng):
         now = timezone.now()
