@@ -22,6 +22,8 @@ api_v1 = [
     path("", include("apps.store.urls")),
     path("", include("apps.invoicing.urls")),
     path("", include("apps.staff.urls")),
+    path("", include("apps.notifications.urls")),
+    path("", include("apps.community.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

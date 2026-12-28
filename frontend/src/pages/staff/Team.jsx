@@ -4,6 +4,7 @@ import { Shield, UserPlus, UsersRound } from 'lucide-react'
 import { useApi } from '../../lib/useApi'
 import { ROLE_LABEL, date } from '../../lib/format'
 import { Avatar, Badge, Button, Card, Empty, PageHeader } from '../../components/ui'
+import { Stars } from '../../components/Stars'
 import MemberForm from '../../components/MemberForm'
 import InviteLink from '../../components/InviteLink'
 
@@ -39,6 +40,7 @@ export default function Team() {
                 <p className="truncate text-sm text-ink-400">{m.user.email}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <Badge tone={TONE[m.role]}>{m.role_display}</Badge>
+                  {m.rating?.avg && <Stars value={m.rating.avg} count={m.rating.count} />}
                   {!m.user.has_login && <Badge tone="amber">Invitación pendiente</Badge>}
                 </div>
               </div>

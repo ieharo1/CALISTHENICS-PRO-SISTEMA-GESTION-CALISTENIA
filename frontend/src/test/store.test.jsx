@@ -32,3 +32,13 @@ describe('tienda y facturación', () => {
     expect(container.querySelector('svg')).not.toBeNull()
   })
 })
+
+describe('calificaciones', () => {
+  it('muestra el promedio con estrellas llenas según la nota', async () => {
+    const { Stars } = await import('../components/Stars')
+    const { container, getByText } = render(<Stars value={4.3} count={12} />)
+    expect(getByText('4.3')).toBeInTheDocument()
+    expect(getByText('(12)')).toBeInTheDocument()
+    expect(container.querySelectorAll('svg.fill-amber-400')).toHaveLength(4)
+  })
+})

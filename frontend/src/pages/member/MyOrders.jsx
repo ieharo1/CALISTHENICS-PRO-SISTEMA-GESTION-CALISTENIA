@@ -1,17 +1,21 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { FileText, Receipt, ShoppingBag } from 'lucide-react'
+import { FileText, Receipt, ShoppingBag, Star } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { date, money } from '../../lib/format'
 import { Badge, Button, Card, ConfirmModal, Empty, PageHeader, Skeleton } from '../../components/ui'
+import { RateModal, Stars } from '../../components/Stars'
 
 const TONE = { paid: 'green', pending: 'amber', cancelled: 'gray' }
 
 export default function MyOrders() {
   const { data, reload } = useApi('/store/orders/')
   const [cancelling, setCancelling] = useState(null)
+  const [rating, setRating] = useState(null)
+  const { data: mine, reload: reloadMine } = useApi('/ratings/mine/')
+  const myRating = (id) => (mine || []).find((r) => r.target === 'product' && r.target_id === id)
   const cancel = async () => {
     try { await api.post(`/store/orders/${cancelling.id}/cancel/`); toast.success('Pedido anulado'); setCancelling(null); reload() } catch (e) { toast.error(errorMessage(e)) }
   }
@@ -29,7 +33,14 @@ export default function MyOrders() {
                 </div>
                 <Badge tone={TONE[o.status]} dot>{o.status === 'pending' ? 'Por retirar y pagar' : o.status_display}</Badge>
               </div>
-              <ul className="mt-3 space-y-1 text-sm text-ink-300">{o.items.map((i) => <li key={i.id} className="flex justify-between"><span>{i.quantity} × {i.name}</span><span>{money(i.total)}</span></li>)}</ul>
+              <ul className="mt-3 space-y-1.5 text-sm text-ink-300">{o.items.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1 truncate">{i.quantity} × {i.name}</span>
+                  {o.status === 'paid' && (myRating(i.product) ? <button onClick={() => setRating({ id: i.product, name: i.name })}><Stars value={myRating(i.product).stars} /></button>
+                    : <button className="flex items-center gap-1 text-xs font-semibold text-amber-300" onClick={() => setRating({ id: i.product, name: i.name })}><Star className="h-3.5 w-3.5" />Calificar</button>)}
+                  <span>{money(i.total)}</span>
+                </li>
+              ))}</ul>
               {o.discount_reason && <p className="mt-2 text-xs text-amber-300">{o.discount_reason}: −{money(o.discount)}</p>}
               <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
                 <span className="num text-2xl text-white">{money(o.total)}</span>
@@ -42,6 +53,7 @@ export default function MyOrders() {
           ))}
         </div>
       )}
+      <RateModal open={!!rating} onClose={() => setRating(null)} target="product" targetId={rating?.id} name={rating?.name} current={rating && myRating(rating.id)} onDone={reloadMine} />
       <ConfirmModal open={!!cancelling} onClose={() => setCancelling(null)} onConfirm={cancel} danger title={`¿Anular el pedido ${cancelling?.number}?`} confirmLabel="Anular pedido" text="Los productos vuelven a estar disponibles para otros socios." />
     </div>
   )

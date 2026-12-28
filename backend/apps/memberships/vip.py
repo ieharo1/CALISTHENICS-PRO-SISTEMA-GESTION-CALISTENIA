@@ -107,4 +107,7 @@ class GuestPassRedeemView(GymScopedMixin, APIView):
         gp.used_at, gp.used_branch = timezone.now(), self.branch
         gp.save(update_fields=["used_at", "used_branch", "updated_at"])
         audit(request, "guestpass.redeem", f"Dejó pasar a {gp.guest_name}, invitado de {info['host']}", gp)
+        from apps.notifications.services import notify
+
+        notify([gp.member], kind="guest", title=f"{gp.guest_name} ya entró al gimnasio", body="Usó tu pase de invitado de hoy. ¡Que disfruten el entreno!", link="/vip", email=False)
         return Response({**info, "allowed": True})

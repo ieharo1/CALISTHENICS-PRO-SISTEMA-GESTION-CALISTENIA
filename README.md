@@ -66,6 +66,8 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | 🛒 **Tienda** | Punto de venta para suplementos, bebidas, ropa y accesorios, con inventario por sede (ingresos, ajustes con motivo, traslados entre sedes y movimientos), aviso de poco stock, descuento VIP automático y pedidos que los socios reservan desde la app y pagan al retirar. Los cobros se registran a mano: **no hay pasarela de pago conectada**. |
 | 🧾 **Facturación electrónica (pruebas)** | Facturas del SRI de Ecuador para la tienda y las membresías: XML versión 1.1.0, clave de acceso de 49 dígitos, validación de cédula y RUC, RIDE imprimible con código de barras y descarga del XML. **Solo ambiente de pruebas:** la firma es de prueba, la autorización es simulada y nada se envía al SRI. |
 | 🧑‍🔧 **Personal** | Fichas de recepción, entrenadores, limpieza y mantenimiento; horarios semanales con detección de cruces; marcación de entrada y salida desde recepción o desde la cuenta de cada uno; atrasos, faltas, horas trabajadas y valor a pagar de referencia. |
+| 📣 **Comunidad** | Muro de novedades, promociones con código y vigencia, y eventos con cupos e inscripción, para todas las sedes, una sede o solo VIP. Auspiciantes con sus beneficios. Calificaciones con estrellas de clases, entrenadores y productos, con promedio, distribución y comentarios que se pueden ocultar. |
+| 🔔 **Notificaciones** | Campana con avisos y notificaciones; correo para novedades, pedidos, facturas y recordatorios de vencimiento y cumpleaños. **El correo viene en modo de prueba:** se escribe en la consola del servidor, queda en un registro dentro de la app y no se envía a nadie hasta configurar un servidor de correo. |
 | ✉️ **Invitaciones** | Enlace para que cada socio o entrenador cree su contraseña, listo para copiar o mandar por WhatsApp. Los socios también pueden unirse con el código del gimnasio. |
 
 ### Para cada socio
@@ -79,6 +81,7 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | 🥗 **Plan de nutrición** | El entrenador arma el plan con calorías, proteína, carbohidratos, grasas, agua y comidas del día; el sistema sugiere las calorías con la fórmula de Mifflin-St Jeor según peso, estatura, edad, actividad y objetivo. |
 | 🎟️ **Pase de entrada** | Código QR personal que cambia cada minuto para entrar mostrando el celular. |
 | 🛍️ **Tienda en la app** | Catálogo con carrito: el socio reserva, ve su descuento VIP, paga y retira en recepción, y consulta sus compras y facturas. |
+| 📰 **Novedades y estrellas** | El socio ve el muro, da me gusta, se inscribe en eventos, copia códigos de promociones y de auspiciantes, y califica las clases a las que fue, a sus entrenadores y lo que compró. Elige si quiere recibir correos. |
 | 👑 **Club VIP** | Beneficios del plan, descuento en la tienda, productos exclusivos y pases de invitado con código QR que recepción valida una sola vez. |
 | 🏆 **Estadísticas** | Mapa de actividad del último año, volumen y series por semana, músculos trabajados y récords personales con 1RM estimado. |
 | 📚 **Biblioteca** | 64 ejercicios de calistenia y gimnasio, 49 de ellos ilustrados, con nivel, equipo y pasos. Cada gimnasio puede sumar los suyos. |
@@ -105,6 +108,8 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | **Tienda** para vender en el mostrador | **Inventario** por sede |
 | <img src="docs/screenshots/factura-ride.png" alt="Factura de pruebas"> | <img src="docs/screenshots/personal-horarios.png" alt="Horarios del personal"> |
 | **Factura** de pruebas con su RIDE | **Horarios** del personal |
+| <img src="docs/screenshots/comunidad.png" alt="Comunidad"> | <img src="docs/screenshots/comunidad-calificaciones.png" alt="Calificaciones"> |
+| **Comunidad**: novedades, promociones y eventos | **Calificaciones** de clases, entrenadores y productos |
 
 <p align="center">
   <img src="docs/screenshots/app-entreno.png" alt="Entreno guiado" width="24%">
@@ -117,6 +122,12 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
   <img src="docs/screenshots/app-nutricion.png" alt="Nutrición" width="24%">
   <img src="docs/screenshots/app-tienda.png" alt="Tienda en la app" width="24%">
   <img src="docs/screenshots/app-vip.png" alt="Club VIP" width="24%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/app-novedades.png" alt="Novedades" width="24%">
+  <img src="docs/screenshots/app-notificaciones.png" alt="Notificaciones" width="24%">
+  <img src="docs/screenshots/app-calificar.png" alt="Calificar clases" width="24%">
+  <img src="docs/screenshots/app-auspiciantes.png" alt="Auspiciantes" width="24%">
 </p>
 
 ---
@@ -164,8 +175,8 @@ npm run dev
 ## ✅ Pruebas
 
 ```bash
-cd backend && DB_ENGINE=sqlite python manage.py test apps    # 99 pruebas de la API
-cd frontend && npm run lint && npm test && npm run build      # 16 pruebas del frontend
+cd backend && DB_ENGINE=sqlite python manage.py test apps    # 107 pruebas de la API
+cd frontend && npm run lint && npm test && npm run build      # 17 pruebas del frontend
 ```
 
 Cada push y pull request corre las pruebas en GitHub Actions, con el backend sobre PostgreSQL real.
@@ -218,6 +229,8 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 | `/invoices/` (`authorize`, `void`, `xml`, `prefill`) · `/invoices/settings/` | Facturación electrónica en ambiente de pruebas. |
 | `/staff/employees/` (`clock`, `summary`) · `/staff/shifts/` · `/staff/time-entries/` · `/staff/me/` | Personal, horarios y marcaciones. |
 | `/vip/` · `/vip/guest-passes/` · `/guest-passes/redeem/` | Club VIP y pases de invitado. |
+| `/posts/` (`like`, `rsvp`, `attendees`) · `/sponsors/` · `/ratings/` (`mine`, `summary`, `hide`) | Novedades, promociones, eventos, auspiciantes y calificaciones. |
+| `/notifications/` (`read`, `read_all`, `preferences`) · `/notifications/emails/` · `/notifications/reminders/` | Notificaciones, registro de correos y recordatorios. |
 
 ## ⚙️ Variables de entorno
 
@@ -232,6 +245,8 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 | `TIME_ZONE` | Zona horaria del servidor (cada gimnasio tiene la suya) | `America/Guayaquil` |
 | `SEED_DEMO` | `1` crea el gimnasio de ejemplo al arrancar | `1` en Docker |
 | `SECURE_SSL_REDIRECT` · `SECURE_HSTS_SECONDS` | Endurecer HTTPS detrás de un proxy | apagado |
+| `EMAIL_BACKEND` | Cómo salen los correos. Por defecto se escriben en la consola y no se envía nada; para enviarlos usa `django.core.mail.backends.smtp.EmailBackend` | consola |
+| `EMAIL_HOST` · `EMAIL_PORT` · `EMAIL_HOST_USER` · `EMAIL_HOST_PASSWORD` · `EMAIL_USE_TLS` · `DEFAULT_FROM_EMAIL` | Servidor SMTP | — |
 
 ## 📝 Para producción
 
@@ -248,7 +263,7 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 
 - Cobro en línea de membresías con una pasarela de pago (hoy los pagos se registran a mano).
 - Facturación electrónica en producción (certificado .p12 del gimnasio y servicios web del SRI).
-- Notificaciones por correo, novedades, promociones y eventos, auspiciantes y calificaciones con estrellas.
+- Envío real de correos con un servidor SMTP y avisos por WhatsApp.
 - Fotos de ejercicios y videos propios del gimnasio.
 - App instalable con modo sin conexión durante el entreno.
 - Planes de suscripción del software para cobrar a cada gimnasio.

@@ -6,6 +6,7 @@ import { useApi } from '../../lib/useApi'
 import { cx, parseDate, shortDate, WEEKDAYS } from '../../lib/format'
 import { useBranch, useCan } from '../../store/session'
 import { Avatar, Badge, Button, Empty, Field, Input, Modal, PageHeader, Select, Textarea, Toggle } from '../../components/ui'
+import { Stars } from '../../components/Stars'
 
 const COLORS = ['#F97316', '#22C55E', '#A855F7', '#06B6D4', '#EAB308', '#EF4444', '#3B82F6', '#EC4899']
 
@@ -142,6 +143,7 @@ export default function Classes() {
                     {(c.room || (c.branch_name && !branch)) && <p className="flex items-center gap-1 truncate text-xs text-ink-500"><MapPin className="h-3 w-3 shrink-0" />{[c.branch_name && !branch ? c.branch_name : null, c.room].filter(Boolean).join(' · ')}</p>}
                     <div className="mt-2 flex items-center justify-between text-xs">
                       <span className="truncate text-ink-400">{c.trainer?.name || '—'}</span>
+                      {c.rating?.avg && <Stars value={c.rating.avg} className="ml-auto" />}
                       <span className={cx('font-semibold', c.booked >= c.capacity ? 'text-red-300' : 'text-white')}>{c.booked}/{c.capacity}</span>
                     </div>
                   </button>

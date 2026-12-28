@@ -25,6 +25,7 @@ const AuditLog = lazy(() => import('./pages/staff/AuditLog'))
 const Store = lazy(() => import('./pages/staff/Store'))
 const Invoicing = lazy(() => import('./pages/staff/Invoicing'))
 const Staff = lazy(() => import('./pages/staff/Staff'))
+const Community = lazy(() => import('./pages/staff/Community'))
 
 const Home = lazy(() => import('./pages/member/Home'))
 const Workout = lazy(() => import('./pages/member/Workout'))
@@ -41,6 +42,9 @@ const Shop = lazy(() => import('./pages/member/Shop'))
 const MyOrders = lazy(() => import('./pages/member/MyOrders'))
 const Vip = lazy(() => import('./pages/member/Vip'))
 const Ride = lazy(() => import('./pages/shared/Ride'))
+const Notifications = lazy(() => import('./pages/shared/Notifications'))
+const News = lazy(() => import('./pages/member/News'))
+const Sponsors = lazy(() => import('./pages/member/Sponsors'))
 
 const Exercises = lazy(() => import('./pages/shared/Exercises'))
 const RoutineView = lazy(() => import('./pages/shared/RoutineView'))
@@ -111,6 +115,9 @@ export default function App() {
             <Route path="/mis-compras" element={<MyOrders />} />
             <Route path="/vip" element={<Vip />} />
             <Route path="/facturas/:id" element={<Ride />} />
+            <Route path="/notificaciones" element={<Notifications />} />
+            <Route path="/novedades" element={<News />} />
+            <Route path="/auspiciantes" element={<Sponsors />} />
 
             <Route element={<RequireStaff />}>
               <Route element={<RequirePerm any={['reports.view']} />}>
@@ -128,6 +135,9 @@ export default function App() {
               </Route>
               <Route element={<RequirePerm any={['invoices.manage']} />}>
                 <Route path="/facturacion" element={<Invoicing />} />
+              </Route>
+              <Route element={<RequirePerm any={['news.manage', 'reports.view']} />}>
+                <Route path="/comunidad" element={<Community />} />
               </Route>
               <Route element={<RequirePerm any={['staff.manage', 'staff.attendance']} />}>
                 <Route path="/personal" element={<Staff />} />
