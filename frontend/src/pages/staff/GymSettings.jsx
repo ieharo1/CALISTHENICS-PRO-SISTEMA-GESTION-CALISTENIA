@@ -117,7 +117,8 @@ export default function GymSettings() {
     can('branches.manage') && { value: 'branches', label: 'Sedes' },
     can('settings.manage') && { value: 'permissions', label: 'Roles y permisos' },
   ].filter(Boolean)
-  const [tab, setTab] = useState(tabs[0]?.value)
+  const wanted = { sedes: 'branches', permisos: 'permissions' }[new URLSearchParams(window.location.search).get('tab')]
+  const [tab, setTab] = useState(tabs.find((t) => t.value === wanted)?.value || tabs[0]?.value)
   return (
     <div>
       <PageHeader title="Ajustes" subtitle="Datos del gimnasio, sedes y qué puede hacer cada rol." />

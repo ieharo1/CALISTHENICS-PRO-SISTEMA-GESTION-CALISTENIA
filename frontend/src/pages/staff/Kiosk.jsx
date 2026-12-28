@@ -76,6 +76,7 @@ function Result({ result }) {
           <p className="font-display text-[clamp(56px,11vw,140px)] font-bold uppercase leading-[0.9] text-white">¡Hola, {first}!</p>
           <p className="mt-6 text-2xl text-green-100">{result.repeated ? 'Ya habías marcado tu entrada hoy. ¡Buen entreno!' : 'Entrada registrada. ¡A darle!'}</p>
           {result.plan && <p className="mt-3 text-lg text-green-200/80">{result.plan} · {result.daysLeft === 0 ? 'vence hoy' : `${result.daysLeft} ${result.daysLeft === 1 ? 'día' : 'días'} de plan`}</p>}
+          {result.medals?.length > 0 && <p className="mt-6 rounded-2xl bg-amber-300 px-5 py-3 text-lg font-bold text-ink-950">Nueva medalla: {result.medals.join(', ')}</p>}
           {result.daysLeft !== null && result.daysLeft <= 5 && <p className="mt-6 rounded-2xl bg-black/25 px-5 py-3 text-lg font-semibold text-amber-200">Tu plan vence pronto. Renuévalo en recepción o en la app.</p>}
         </>
       ) : (
@@ -109,7 +110,7 @@ export default function Kiosk() {
     try {
       const { data } = await api.post('/checkins/', payload)
       const sub = data.subscription
-      show({ ok: true, name: data.member.name, vip: data.member.is_vip, repeated: data.repeated_today, plan: sub?.plan?.name, daysLeft: sub ? sub.days_left : null })
+      show({ ok: true, name: data.member.name, vip: data.member.is_vip, repeated: data.repeated_today, plan: sub?.plan?.name, daysLeft: sub ? sub.days_left : null, medals: data.achievements || [] })
     } catch (e) {
       const d = e.response?.data || {}
       show({ ok: false, name: d.member?.name, message: d.reason === 'not_found' ? 'No encontramos ese código o cédula. Revisa el número o pregunta en recepción.' : d.message || 'Algo falló. Intenta de nuevo.' })

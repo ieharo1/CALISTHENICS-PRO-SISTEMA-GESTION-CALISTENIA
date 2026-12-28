@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { CalendarDays, Check, QrCode, ChevronRight, Clock, CreditCard, Dumbbell, Flame, MessageSquareQuote, Moon, Play, Plus, Scale, Target } from 'lucide-react'
+import { CalendarDays, Check, QrCode, ChevronRight, Trophy, Clock, CreditCard, Dumbbell, Flame, MessageSquareQuote, Moon, Play, Plus, Scale, Target } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { cx, kg, parseDate, shortDate, signed, WEEKDAYS, WEEKDAYS_SHORT, weekdayDate } from '../../lib/format'
@@ -9,6 +9,8 @@ import { Button, Card, CardHeader, Empty, PageLoader, Progress } from '../../com
 import { TrendChart } from '../../components/charts'
 import MeasurementForm from '../../components/MeasurementForm'
 import ExerciseMedia from '../../components/ExerciseMedia'
+import { Medallion } from '../../components/Medallion'
+import InstallApp from '../../components/InstallApp'
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -40,6 +42,7 @@ export default function Home() {
 
   return (
     <div className="space-y-5">
+      <InstallApp />
       <div className="flex items-end justify-between">
         <div>
           <p className="text-sm font-medium text-ink-400">{capitalize(weekdayDate(new Date()))}</p>
@@ -173,6 +176,8 @@ export default function Home() {
             <p className="mt-4 text-xs text-ink-500">{streak.total} entrenos en total{streak.days > 1 ? `, ${streak.days} días seguidos` : ''}</p>
           </Card>
 
+          <MedalsCard />
+
           <Link to="/mi-membresia" className="group block">
             <Card className="transition group-hover:bg-ink-850">
               <CardHeader title="Mi membresía" icon={CreditCard} action={<ChevronRight className="h-4 w-4 text-ink-500" />} />
@@ -205,5 +210,26 @@ export default function Home() {
       </div>
       {logging && <MeasurementForm open simple onClose={() => setLogging(false)} onSaved={reload} />}
     </div>
+  )
+}
+
+function MedalsCard() {
+  const { data } = useApi('/achievements/')
+  const { data: rank } = useApi('/ranking/', { metric: 'points', period: 'month' })
+  if (!data) return null
+  const last = data.items.filter((a) => a.unlocked).sort((a, b) => (a.unlocked_at < b.unlocked_at ? 1 : -1)).slice(0, 4)
+  return (
+    <Link to="/logros" className="group block">
+      <Card className="transition group-hover:bg-ink-850">
+        <CardHeader title="Medallas y ranking" icon={Trophy} action={<ChevronRight className="h-4 w-4 text-ink-500" />} />
+        <div className="flex items-center gap-2">
+          {last.length ? last.map((a) => <Medallion key={a.code} icon={a.icon} tier={a.tier} unlocked size={44} />) : <p className="text-sm text-ink-400">Tu primera medalla llega con tu primera entrada.</p>}
+        </div>
+        <div className="mt-4 flex items-end justify-between text-sm">
+          <span className="text-ink-400">{data.unlocked} de {data.total} medallas</span>
+          {rank?.me && <span className="font-semibold text-white">Puesto #{rank.me.position} del mes</span>}
+        </div>
+      </Card>
+    </Link>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  HeartPulse, Magnet,
+  HeartPulse, Magnet, Medal, Search, Trophy,
   Apple, BadgeCheck, BarChart3, Bell, BookOpen, CalendarDays, ChevronDown, CreditCard, Crown, Dumbbell, FileBarChart, FileText, Handshake, History as HistoryIcon, Home, LayoutDashboard, ListChecks, LogOut, MapPin, Megaphone, Menu, Plus, QrCode, Receipt, Scale, ScanLine, Settings, ShoppingBag, User, Users, UsersRound, X,
 } from 'lucide-react'
 import api from '../lib/api'
@@ -10,6 +10,7 @@ import { homePathFor, useBranch, useCan, useMembership, useRole, useSession } fr
 import { useApi } from '../lib/useApi'
 import { Avatar } from '../components/ui'
 import Logo from '../components/Logo'
+import CommandPalette from '../components/CommandPalette'
 
 const STAFF_NAV = [
   { section: 'Gimnasio' },
@@ -27,6 +28,7 @@ const STAFF_NAV = [
   { section: 'Entrenamiento' },
   { to: '/rutinas', label: 'Rutinas', icon: ListChecks },
   { to: '/ejercicios', label: 'Ejercicios', icon: BookOpen },
+  { to: '/ranking', label: 'Ranking de socios', icon: Trophy },
   { section: 'Administración' },
   { to: '/reportes', label: 'Reportes', icon: FileBarChart, perm: ['reports.view'] },
   { to: '/equipo', label: 'Equipo', icon: UsersRound, perm: ['team.manage'] },
@@ -39,6 +41,8 @@ const MEMBER_NAV = [
   { to: '/inicio', label: 'Inicio', icon: Home },
   { to: '/novedades', label: 'Novedades', icon: Megaphone },
   { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3 },
+  { to: '/logros', label: 'Logros', icon: Medal },
+  { to: '/ranking', label: 'Ranking', icon: Trophy },
   { to: '/historial', label: 'Historial', icon: Dumbbell },
   { to: '/mi-pase', label: 'Mi pase de entrada', icon: QrCode },
   { to: '/peso', label: 'Peso, medidas e IMC', icon: Scale },
@@ -245,7 +249,24 @@ function AlertsBell({ className, up = false }) {
   )
 }
 
-function Sidebar({ onNavigate }) {
+function SearchButton({ onClick }) {
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+  return (
+    <button onClick={onClick} className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2.5 text-left text-sm text-ink-500 ring-1 ring-white/[0.06] transition hover:bg-white/[0.07] hover:text-ink-300">
+      <Search className="h-4 w-4" />
+      <span className="flex-1">Buscar…</span>
+      <kbd className="rounded-md border border-white/10 px-1.5 text-[11px]">{mac ? '⌘' : 'Ctrl'} K</kbd>
+    </button>
+  )
+}
+
+export function useNavPages() {
+  const { isStaff } = useRole()
+  const can = useCan()
+  return (isStaff ? STAFF_NAV : MEMBER_NAV).filter((i) => !i.section && (!i.perm || i.perm.some((k) => can(k))))
+}
+
+function Sidebar({ onNavigate, onSearch }) {
   const { isStaff } = useRole()
   const user = useSession((s) => s.user)
   const logout = useSession((s) => s.logout)
@@ -272,6 +293,7 @@ function Sidebar({ onNavigate }) {
       <Logo className="px-1 pt-1" sub="Software para gimnasios" />
       <GymSwitcher />
       {isStaff && <BranchSwitcher />}
+      <SearchButton onClick={() => { onNavigate?.(); onSearch() }} />
       {!isStaff && (
         <NavLink to="/entrenar" onClick={onNavigate} className="flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white shadow-glow transition hover:brightness-110">
           <Plus className="h-4 w-4" strokeWidth={2.5} /> Empezar entreno
@@ -309,7 +331,16 @@ export default function AppShell() {
   const membership = useMembership()
   const { isStaff } = useRole()
   const [drawer, setDrawer] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const pages = useNavPages()
   const location = useLocation()
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearching((v) => !v) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   useBrandColor(membership?.gym.brand_color)
   useEffect(() => setDrawer(false), [location.pathname])
   const setMemberships = useSession((s) => s.setMemberships)
@@ -321,13 +352,14 @@ export default function AppShell() {
   return (
     <div className="min-h-screen bg-ink-950">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-white/[0.05] bg-ink-900 lg:block">
-        <Sidebar />
+        <Sidebar onSearch={() => setSearching(true)} />
       </aside>
 
       {/* barra superior en móvil */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.05] bg-ink-950/85 px-4 py-2.5 backdrop-blur-md lg:hidden">
         <Logo />
         <div className="flex items-center gap-2">
+          <button onClick={() => setSearching(true)} aria-label="Buscar" className="rounded-xl p-2 text-ink-300 hover:bg-white/[0.06]"><Search className="h-5 w-5" /></button>
           <AlertsBell />
           <button onClick={() => setDrawer(true)} aria-label="Abrir menú" className="rounded-xl p-2 text-ink-300 hover:bg-white/[0.06]">
             <Menu className="h-5 w-5" />
@@ -341,11 +373,12 @@ export default function AppShell() {
             <button onClick={() => setDrawer(false)} aria-label="Cerrar menú" className="absolute right-3 top-4 rounded-lg p-2 text-ink-400">
               <X className="h-5 w-5" />
             </button>
-            <Sidebar onNavigate={() => setDrawer(false)} />
+            <Sidebar onNavigate={() => setDrawer(false)} onSearch={() => setSearching(true)} />
           </div>
         </div>
       )}
 
+      <CommandPalette open={searching} onClose={() => setSearching(false)} pages={pages} />
       <main className={cx('lg:pl-[264px]', !isStaff && 'pb-28 lg:pb-0')}>
         <div className="glow-brand pointer-events-none fixed inset-x-0 top-0 h-80 lg:left-[264px]" />
         <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

@@ -265,6 +265,8 @@ class Command(BaseCommand):
         GuestPass.objects.create(gym=gym, member=star, guest_name="Martín Vega", date=today + timedelta(days=2))
         self._community(gym, owner_m, coach1, members, star, carolina, cumbaya, today, rng)
         self._crm(gym, owner_m, admin, coach1, members, star, plans, carolina, cumbaya, today, rng)
+        self._medals(gym, members, star, rng)
+        Gym.objects.filter(pk=gym.pk).update(setup_dismissed_at=timezone.now())
         for m in members[1:14]:
             r = rng.choice(routines)
             RoutineAssignment.objects.create(gym=gym, routine=r, member=m, assigned_by=rng.choice(coaches).user, start_date=today - timedelta(days=rng.randint(10, 50)))
@@ -384,6 +386,33 @@ class Command(BaseCommand):
             MemberNudge.objects.create(gym=gym, member=m, kind="miss_you", created_by=owner.user,
                                        message=TEMPLATES["miss_you"][1].format(name=m.user.first_name, days=16, gym=gym.name))
             MemberNudge.objects.filter(member=m).update(created_at=timezone.now() - timedelta(days=3))
+
+    def _medals(self, gym, members, star, rng):
+        """Medallas con fechas creíbles. La más reciente de Valeria es de anteayer, para que se vea como nueva."""
+        from apps.gamification.catalog import sync
+        from apps.gamification.models import MemberAchievement
+
+        now = timezone.now()
+        # Valeria marca su entrada cada vez que entrena
+        seen = {timezone.localtime(c).date() for c in star.checkins.values_list("checked_in_at", flat=True)}
+        for w in star.workout_sessions.filter(finished_at__isnull=False).order_by("date"):
+            if w.date not in seen and (w.started_at or now) <= now:
+                at = (w.started_at or timezone.make_aware(datetime.combine(w.date, time(18, 30)))) - timedelta(minutes=6)
+                CheckIn.objects.create(gym=gym, member=star, checked_in_at=at, branch=star.home_branch, source="qr")
+                seen.add(w.date)
+        for m in members:
+            sync(m, notify=False)
+            start = timezone.make_aware(datetime.combine(m.joined_on, time(18)))
+            span = max((now - start).days - 2, 1)
+            got = list(MemberAchievement.objects.filter(member=m).order_by("id"))  # en el orden del catálogo
+            days = sorted(rng.randint(1, span) for _ in got)
+            for a, d in zip(got, days):
+                MemberAchievement.objects.filter(pk=a.pk).update(unlocked_at=start + timedelta(days=d, hours=rng.randint(0, 3)))
+        last = MemberAchievement.objects.filter(member=star).order_by("-unlocked_at").first()
+        if last:
+            MemberAchievement.objects.filter(pk=last.pk).update(unlocked_at=now - timedelta(days=2))
+        for m in members[40:43]:
+            GymMember.objects.filter(pk=m.pk).update(show_in_ranking=False)
 
     # --- ayudantes -------------------------------------------------------------------------------
     def _user(self, email, first, last, phone=""):

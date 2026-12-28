@@ -1,25 +1,51 @@
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, BarChart3, CalendarDays, Check, CreditCard, Flame, ListChecks, ScanLine, Smartphone, Timer, Trophy, Users,
+  ArrowRight, BadgeCheck, BarChart3, CalendarDays, Check, CreditCard, FileSpreadsheet, FileText, Flame, HeartPulse, Link2, Magnet, Medal, Megaphone,
+  QrCode, ScanLine, ShoppingBag, Smartphone, Timer, Trophy,
 } from 'lucide-react'
 import Logo from '../../components/Logo'
 import ExerciseMedia, { MediaCredit } from '../../components/ExerciseMedia'
 import { Button } from '../../components/ui'
 import { SHOWCASE } from '../../lib/showcase'
 
-const FEATURES = [
-  { icon: Users, title: 'Socios con ficha completa', text: 'Contacto, emergencias, lesiones, objetivos y entrenador asignado. Búscalos por nombre, código o teléfono.' },
-  { icon: CreditCard, title: 'Membresías y cobros', text: 'Planes por días o por visitas, descuentos, pagos parciales, congelamientos y avisos de vencimiento.' },
-  { icon: ScanLine, title: 'Recepción en segundos', text: 'Registra la entrada con el código del socio. El sistema avisa si la membresía venció o no quedan visitas.' },
-  { icon: CalendarDays, title: 'Clases con cupos', text: 'Horario semanal con reservas desde el celular. El entrenador marca quién asistió.' },
-  { icon: ListChecks, title: 'Rutinas por días', text: 'Tus entrenadores arman planes con series, repeticiones y descansos, y los asignan a cada socio.' },
-  { icon: BarChart3, title: 'Panel del dueño', text: 'Ingresos del mes, socios activos, horas pico, cobros pendientes y quién vence esta semana.' },
+const GROUPS = [
+  {
+    title: 'Vende más',
+    text: 'Del primer mensaje a la primera membresía.',
+    items: [
+      [Magnet, 'Prospectos y clases de prueba', 'Embudo con seguimientos, clase de prueba agendada e inscripción en un clic.'],
+      [Link2, 'Página de clase gratis', 'Un enlace para tu Instagram: horario, planes y formulario que llega al equipo.'],
+      [CreditCard, 'Membresías y caja', 'Planes por días o visitas, pagos parciales, congelamientos y planes VIP.'],
+      [ShoppingBag, 'Tienda e inventario', 'Punto de venta, stock por sede y pedidos desde la app del socio.'],
+    ],
+  },
+  {
+    title: 'Opera sin papeles',
+    text: 'La recepción, el equipo y las sedes en un mismo lugar.',
+    items: [
+      [ScanLine, 'Recepción y kiosko', 'Entrada con QR, código o cédula. Una tablet en la puerta lo hace sola.'],
+      [CalendarDays, 'Clases con lista de espera', 'Reservas con cupo y la fila avanza sola cuando alguien cancela.'],
+      [FileText, 'Facturación electrónica', 'Facturas del SRI con RIDE y XML, listas para el ambiente de pruebas.'],
+      [BadgeCheck, 'Personal, roles y sedes', 'Horarios, marcaciones, permisos por rol y cada sede con sus números.'],
+    ],
+  },
+  {
+    title: 'Retén a tus socios',
+    text: 'Sabes quién se está yendo antes de que se vaya.',
+    items: [
+      [HeartPulse, 'Retención', 'Socios que dejaron de venir, planes por renovar y avisos en un clic.'],
+      [Trophy, 'Ranking y medallas', 'Puntos por entrar, entrenar e ir a clases. La constancia se vuelve juego.'],
+      [Megaphone, 'Comunidad', 'Novedades, promociones, eventos, auspiciantes y calificaciones.'],
+      [BarChart3, 'Panel y reportes', 'Ingreso recurrente, bajas, horas pico y reportes por sede en CSV.'],
+    ],
+  },
 ]
 
 const MEMBER = [
   { icon: Timer, text: 'Entreno guiado con la técnica ilustrada y descanso automático' },
-  { icon: Flame, text: 'Rachas semanales y meta de entrenos' },
-  { icon: Trophy, text: 'Récords personales, mapa de actividad y peso con meta' },
+  { icon: QrCode, text: 'Pase QR para entrar, clases y lista de espera' },
+  { icon: Medal, text: 'Medallas, ranking del gimnasio y rachas semanales' },
+  { icon: Flame, text: 'Récords personales, peso, IMC y nutrición' },
 ]
 
 function PhoneMock() {
@@ -84,8 +110,8 @@ export default function Landing() {
               Tu gimnasio en orden. Tus socios, entrenando.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
-              Membresías, recepción y clases para tu equipo. Y para cada socio, una app con la rutina de su entrenador,
-              la técnica de cada ejercicio y su progreso real.
+              Ventas, membresías, recepción, tienda y facturación para tu equipo. Y para cada socio, una app con su pase,
+              la rutina de su entrenador, la técnica de cada ejercicio y su progreso real.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/crear-gimnasio"><Button size="xl">Crear mi gimnasio <ArrowRight className="h-5 w-5" /></Button></Link>
@@ -113,20 +139,34 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 py-20">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
-          <div>
-            <h2 className="font-display text-[48px] font-bold leading-[0.92] text-white">Lo que pasa en tu gimnasio, ordenado.</h2>
-            <p className="mt-4 text-ink-400">Para el dueño, la recepción y los entrenadores. Cada uno ve lo que necesita.</p>
-          </div>
-          <div className="grid gap-x-10 sm:grid-cols-2">
-            {FEATURES.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="border-t border-white/[0.07] py-6">
-                <Icon className="h-5 w-5 text-brand" />
-                <h3 className="mt-3 text-[17px] font-semibold text-white">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-400">{text}</p>
+        <div className="max-w-2xl">
+          <h2 className="font-display text-[48px] font-bold leading-[0.92] text-white sm:text-[56px]">Todo el gimnasio en una sola cuenta.</h2>
+          <p className="mt-4 text-ink-400">Para el dueño, la recepción y los entrenadores. Cada uno ve lo que su rol le permite.</p>
+        </div>
+        <div className="mt-12 grid gap-10 lg:grid-cols-3">
+          {GROUPS.map((g) => (
+            <div key={g.title}>
+              <div className="border-b-2 border-brand pb-4">
+                <h3 className="font-display text-3xl font-bold uppercase text-white">{g.title}</h3>
+                <p className="mt-1 text-sm text-ink-400">{g.text}</p>
               </div>
-            ))}
-          </div>
+              <ul>
+                {g.items.map(([Icon, title, text]) => (
+                  <li key={title} className="flex gap-3.5 border-b border-white/[0.06] py-5">
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+                    <div>
+                      <p className="font-semibold text-white">{title}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-ink-400">{text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-10 flex items-center gap-3 rounded-card bg-ink-900 p-5 ring-1 ring-white/[0.06]">
+          <FileSpreadsheet className="h-6 w-6 shrink-0 text-brand" />
+          <p className="text-sm text-ink-300"><span className="font-semibold text-white">¿Vienes de otro sistema o de un Excel?</span> Importa a tus socios con sus planes en minutos y revisa los errores antes de cargarlos.</p>
         </div>
       </section>
 
@@ -171,7 +211,7 @@ export default function Landing() {
         <div className="grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:items-end">
           <h2 className="font-display text-[48px] font-bold leading-[0.92] text-white">Empieza hoy en tres pasos.</h2>
           <ol className="grid gap-6 sm:grid-cols-3">
-            {[['Crea tu gimnasio', 'Nombre, ciudad y listo. Te dejamos planes de ejemplo.'], ['Suma a tu gente', 'Invita a tu equipo y registra socios, o comparte tu código.'], ['Cobra y entrena', 'Vende membresías, controla la entrada y asigna rutinas.']].map(([t, d], i) => (
+            {[['Crea tu gimnasio', 'Un asistente te guía: datos, sedes, planes, clases y equipo.'], ['Trae a tu gente', 'Importa tus socios desde Excel, invita a tu equipo o comparte tu código.'], ['Vende y retén', 'Cobra, controla la entrada y mira quién necesita un mensaje hoy.']].map(([t, d], i) => (
               <li key={t} className="border-t-2 border-brand pt-4">
                 <p className="num text-[40px] leading-none text-white">{i + 1}</p>
                 <p className="mt-3 font-semibold text-white">{t}</p>

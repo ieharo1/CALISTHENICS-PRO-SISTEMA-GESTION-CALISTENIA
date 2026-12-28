@@ -29,6 +29,9 @@ const Community = lazy(() => import('./pages/staff/Community'))
 const Leads = lazy(() => import('./pages/staff/Leads'))
 const Retention = lazy(() => import('./pages/staff/Retention'))
 const Kiosk = lazy(() => import('./pages/staff/Kiosk'))
+const Achievements = lazy(() => import('./pages/member/Achievements'))
+const Ranking = lazy(() => import('./pages/shared/Ranking'))
+const Setup = lazy(() => import('./pages/staff/Setup'))
 const TrialSignup = lazy(() => import('./pages/public/TrialSignup'))
 
 const Home = lazy(() => import('./pages/member/Home'))
@@ -128,6 +131,8 @@ export default function App() {
             <Route path="/notificaciones" element={<Notifications />} />
             <Route path="/novedades" element={<News />} />
             <Route path="/auspiciantes" element={<Sponsors />} />
+            <Route path="/logros" element={<Achievements />} />
+            <Route path="/ranking" element={<Ranking />} />
 
             <Route element={<RequireStaff />}>
               <Route element={<RequirePerm any={['reports.view']} />}>
@@ -170,6 +175,9 @@ export default function App() {
               </Route>
               <Route element={<RequirePerm any={['team.manage']} />}>
                 <Route path="/equipo" element={<Team />} />
+              </Route>
+              <Route element={<RequirePerm any={['settings.manage']} />}>
+                <Route path="/primeros-pasos" element={<Setup />} />
               </Route>
               <Route element={<RequirePerm any={['settings.manage', 'branches.manage']} />}>
                 <Route path="/ajustes" element={<GymSettings />} />
