@@ -62,7 +62,7 @@ export default function Members() {
         ) : data?.results.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-ink-800 text-left text-xs uppercase tracking-wide text-ink-500">
+              <thead className="border-b border-white/[0.06] text-left text-xs font-medium text-ink-500">
                 <tr>
                   <th className="px-5 py-3 font-medium">Socio</th>
                   <th className="px-3 py-3 font-medium">Código</th>
@@ -86,7 +86,7 @@ export default function Members() {
                           </span>
                         </Link>
                       </td>
-                      <td className="px-3 py-3 font-mono text-ink-300">{m.code}</td>
+                      <td className="num px-3 py-3 text-lg text-ink-300">{m.code}</td>
                       <td className="px-3 py-3"><Badge tone={st.tone} dot>{st.label}</Badge></td>
                       <td className="hidden px-3 py-3 text-ink-300 md:table-cell">{m.membership_end ? date(m.membership_end) : '—'}</td>
                       <td className="hidden px-3 py-3 text-ink-300 lg:table-cell">{m.trainer?.name || '—'}</td>

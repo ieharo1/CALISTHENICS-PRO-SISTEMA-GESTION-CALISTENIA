@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { useApi, useDebounced } from '../lib/useApi'
 import { MUSCLES } from '../lib/format'
 import { Badge, Modal, SearchBox, Select, Spinner } from './ui'
-import ExerciseFigure from './ExerciseFigure'
+import ExerciseMedia from './ExerciseMedia'
 
 export default function ExercisePicker({ open, onClose, onPick }) {
   const [search, setSearch] = useState('')
@@ -22,10 +22,10 @@ export default function ExercisePicker({ open, onClose, onPick }) {
       {loading && !data ? <Spinner /> : (
         <div className="grid gap-2 sm:grid-cols-2">
           {(data?.results || []).map((e) => (
-            <button key={e.id} onClick={() => { onPick(e); onClose() }} className="flex items-center gap-3 rounded-xl border border-ink-800 p-2 text-left transition hover:border-brand/60 hover:bg-ink-850">
-              <span className="h-14 w-16 shrink-0 rounded-lg bg-ink-850"><ExerciseFigure pattern={e.pattern} equipment={e.equipment} paused className="h-full w-full" /></span>
+            <button key={e.id} onClick={() => { onPick(e); onClose() }} className="group flex items-center gap-3 rounded-2xl bg-white/[0.03] p-2 text-left ring-1 ring-white/[0.06] transition hover:bg-white/[0.06] hover:ring-brand/50">
+              <ExerciseMedia exercise={e} animate="hover" compact className="h-16 w-16 shrink-0" rounded="rounded-xl" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-white">{e.name}</span>
+                <span className="block truncate text-sm font-semibold text-white">{e.name}</span>
                 <span className="mt-1 flex gap-1"><Badge>{e.muscle_group_display}</Badge>{e.is_custom && <Badge tone="brand">Propio</Badge>}</span>
               </span>
               <Plus className="h-4 w-4 text-ink-500" />

@@ -12,8 +12,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Toaster
         position="top-center"
         toastOptions={{
-          style: { background: '#16161A', color: '#F4F4F5', border: '1px solid #2A2A31', borderRadius: '14px', fontSize: '14px' },
-          success: { iconTheme: { primary: '#22C55E', secondary: '#16161A' } },
+          style: { background: '#1A2029', color: '#F0F3F7', border: '1px solid #2D3544', borderRadius: '14px', fontSize: '14px' },
+          success: { iconTheme: { primary: '#34D399', secondary: '#1A2029' } },
         }}
       />
     </BrowserRouter>

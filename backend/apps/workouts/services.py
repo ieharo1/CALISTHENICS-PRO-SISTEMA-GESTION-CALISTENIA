@@ -7,6 +7,8 @@ from decimal import Decimal
 from django.db.models import Count, Max, Sum
 from django.utils import timezone
 
+from apps.routines.services import exercise_images
+
 from .models import WorkoutSession, WorkoutSet
 
 
@@ -141,6 +143,7 @@ def member_stats(member, today=None):
             "exercise": exercise.name,
             "muscle_group": exercise.get_muscle_group_display(),
             "is_timed": exercise.is_timed,
+            "images": exercise_images(exercise),
             "weight": float(best.weight),
             "reps": best.reps,
             "estimated_1rm": estimated_1rm(best.weight, best.reps),

@@ -5,7 +5,7 @@
 <p align="center"><b>El software para gimnasios que une la administración con una app de entreno para cada socio.</b></p>
 
 <p align="center">
-Socios, membresías y cobros, recepción con control de acceso, clases con reservas, rutinas por días armadas por tus entrenadores y, para cada socio, entreno guiado con demostraciones animadas, temporizador de descanso, rachas, récords y peso con meta. Varios gimnasios o sedes en un mismo sistema, cada uno con su marca. Se levanta con <code>docker compose up</code>.
+Socios, membresías y cobros, recepción con control de acceso, clases con reservas, rutinas por días armadas por tus entrenadores y, para cada socio, entreno guiado con la técnica de cada ejercicio ilustrada y animada, temporizador de descanso, rachas, récords y peso con meta. Varios gimnasios o sedes en un mismo sistema, cada uno con su marca. Se levanta con <code>docker compose up</code>.
 </p>
 
 <p align="center">
@@ -65,11 +65,11 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | | |
 |---|---|
 | 📅 **Plan semanal** | La semana con los días planeados y los entrenos hechos, el entreno de hoy (o el próximo) y el mensaje del entrenador. |
-| 🏋️ **Entreno guiado** | Ejercicio por ejercicio con una ilustración animada propia, series con peso y repeticiones, “la última vez” de cada ejercicio, pasos para hacerlo bien y temporizador de descanso con aviso. |
+| 🏋️ **Entreno guiado** | Ejercicio por ejercicio con una ilustración que alterna la postura inicial y final, series con peso y repeticiones, “la última vez” de cada ejercicio, pasos para hacerlo bien y temporizador de descanso con aviso. |
 | 🔥 **Rachas** | Semanas seguidas entrenando y meta de entrenos por semana. |
 | ⚖️ **Peso y medidas** | Registro de peso con gráfica y meta, más evaluaciones físicas (grasa, cintura, pecho…) que también puede cargar el entrenador. |
 | 🏆 **Estadísticas** | Mapa de actividad del último año, volumen y series por semana, músculos trabajados y récords personales con 1RM estimado. |
-| 📚 **Biblioteca** | 40 ejercicios de calistenia y gimnasio con demostración animada, nivel, equipo y pasos. Cada gimnasio puede sumar los suyos. |
+| 📚 **Biblioteca** | 64 ejercicios de calistenia y gimnasio, 49 de ellos ilustrados, con nivel, equipo y pasos. Cada gimnasio puede sumar los suyos. |
 
 ## 🖼️ Más capturas
 
@@ -134,7 +134,7 @@ npm run dev
 ## ✅ Pruebas
 
 ```bash
-cd backend && DB_ENGINE=sqlite python manage.py test apps    # 62 pruebas de la API
+cd backend && DB_ENGINE=sqlite python manage.py test apps    # 63 pruebas de la API
 cd frontend && npm run lint && npm test && npm run build      # 13 pruebas del frontend
 ```
 
@@ -231,3 +231,7 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 ## 📄 Licencia
 
 © 2026 Isaac Esteban Haro Torres - Todos los derechos reservados.
+
+### Ilustraciones de ejercicios
+
+Las ilustraciones de `frontend/public/ejercicios/` son de [Everkinetic](https://github.com/everkinetic/data) y se usan sin cambios bajo la licencia [Creative Commons Atribución-CompartirIgual 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Esa licencia cubre solo esas imágenes, no el resto del código; los detalles están en [`frontend/public/ejercicios/LICENSE.md`](frontend/public/ejercicios/LICENSE.md). La app muestra el crédito junto a cada ilustración.

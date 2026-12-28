@@ -78,7 +78,7 @@ export default function GymSettings() {
           </Card>
           <Card>
             <CardHeader title="Código para socios" subtitle="Tus socios crean su cuenta con este código." icon={KeyRound} />
-            <p className="rounded-xl border border-dashed border-brand/50 bg-brand/10 py-4 text-center font-mono text-3xl font-bold tracking-[.3em] text-white">{form.join_code}</p>
+            <p className="rounded-xl border border-dashed border-brand/50 bg-brand/10 py-4 text-center num text-4xl font-bold tracking-[.3em] text-white">{form.join_code}</p>
             <div className="mt-3 flex gap-2">
               <Button variant="secondary" size="sm" icon={Copy} onClick={() => navigator.clipboard?.writeText(joinUrl).then(() => toast.success('Enlace copiado'))}>Copiar enlace</Button>
               <Button variant="ghost" size="sm" icon={RefreshCw} onClick={regenerate}>Cambiar código</Button>

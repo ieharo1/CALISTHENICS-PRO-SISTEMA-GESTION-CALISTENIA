@@ -1,4 +1,9 @@
+from pathlib import Path
+
+from django.conf import settings
+
 from apps.core.testing import GymTestCase
+from apps.routines.library import LIBRARY, MEDIA
 from apps.routines.models import Exercise, Routine
 
 
@@ -20,6 +25,19 @@ class ExerciseLibraryTests(GymTestCase):
         self.assertGreaterEqual(r.json()["count"], 5)
         self.assertTrue(all(e["muscle_group"] == "core" for e in r.json()["results"]))
         self.assertTrue(r.json()["results"][0]["steps"])
+
+    def test_library_illustrations_exist_and_are_served(self):
+        names = {row[0] for row in LIBRARY}
+        self.assertTrue(set(MEDIA) <= names, set(MEDIA) - names)
+        folder = Path(settings.BASE_DIR).parent / "frontend" / "public" / "ejercicios"
+        if folder.exists():
+            for files in MEDIA.values():
+                for name in files:
+                    self.assertTrue((folder / name).exists(), name)
+        r = self.client_for(self.member).get("/api/v1/exercises/?search=Dominadas&page_size=100")
+        pull = next(e for e in r.json()["results"] if e["name"] == "Dominadas")
+        self.assertEqual(pull["images"], ["/ejercicios/0087-relaxation.svg", "/ejercicios/0087-tension.svg"])
+        self.assertGreaterEqual(Exercise.objects.filter(gym__isnull=True).exclude(media=[]).count(), 45)
 
     def test_global_exercises_are_read_only_and_custom_are_scoped(self):
         c = self.client_for(self.trainer)

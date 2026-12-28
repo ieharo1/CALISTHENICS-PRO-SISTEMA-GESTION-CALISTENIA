@@ -45,19 +45,15 @@ export default function RestTimer({ duration, startedAt, onDone }) {
   }, [left])
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-brand/40 bg-ink-900/95 p-3 shadow-glow backdrop-blur">
-      <Timer className="h-5 w-5 text-brand" />
-      <div className="flex-1">
-        <div className="flex items-baseline gap-2">
-          <span className="font-mono text-2xl font-semibold text-white">{seconds(left)}</span>
-          <span className="text-xs text-ink-400">descanso</span>
-        </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-700">
-          <div className="h-full rounded-full bg-brand transition-all duration-300" style={{ width: `${(left / total) * 100}%` }} />
-        </div>
+    <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-ink-850 p-3 ring-1 ring-brand/40">
+      <div className="absolute inset-y-0 left-0 bg-brand/15 transition-all duration-300" style={{ width: `${(left / total) * 100}%` }} />
+      <Timer className="relative h-5 w-5 text-brand" />
+      <div className="relative flex-1">
+        <span className="num text-[34px] leading-none text-white">{seconds(left)}</span>
+        <span className="ml-2 text-xs font-medium text-ink-400">descanso</span>
       </div>
-      <button onClick={() => setExtra((e) => e + 15)} className="flex items-center gap-1 rounded-xl bg-ink-800 px-3 py-2 text-xs font-semibold text-ink-200 hover:bg-ink-700"><Plus className="h-3.5 w-3.5" />15s</button>
-      <button onClick={onDone} className="flex items-center gap-1 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white"><SkipForward className="h-3.5 w-3.5" />Saltar</button>
+      <button onClick={() => setExtra((e) => e + 15)} className="relative flex items-center gap-1 rounded-xl bg-white/[0.08] px-3 py-2.5 text-xs font-bold text-ink-100 hover:bg-white/[0.12]"><Plus className="h-3.5 w-3.5" />15 s</button>
+      <button onClick={onDone} className="relative flex items-center gap-1 rounded-xl bg-brand px-3 py-2.5 text-xs font-bold text-white"><SkipForward className="h-3.5 w-3.5" />Saltar</button>
     </div>
   )
 }

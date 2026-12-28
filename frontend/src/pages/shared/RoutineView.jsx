@@ -7,7 +7,7 @@ import { useApi } from '../../lib/useApi'
 import { GOALS, LEVELS, WEEKDAYS, cx } from '../../lib/format'
 import { useRole } from '../../store/session'
 import { Avatar, Badge, Button, Card, ConfirmModal, Empty, Field, Input, Modal, PageLoader, SearchBox, Textarea } from '../../components/ui'
-import ExerciseFigure from '../../components/ExerciseFigure'
+import ExerciseMedia from '../../components/ExerciseMedia'
 
 function AssignModal({ routine, onClose }) {
   const [search, setSearch] = useState('')
@@ -107,18 +107,18 @@ export default function RoutineView() {
           <Card key={day.id}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-brand">{day.weekday !== null ? WEEKDAYS[day.weekday] : 'Sin día fijo'}</p>
+                <p className="text-sm font-semibold text-brand">{day.weekday !== null ? WEEKDAYS[day.weekday] : 'Sin día fijo'}</p>
                 <h2 className="font-display text-xl font-semibold text-white">{day.name}</h2>
               </div>
               {!isStaff && <Button size="sm" icon={Play} loading={starting === day.id} onClick={() => start(day.id)}>Entrenar</Button>}
             </div>
             <ul className="space-y-2">
               {day.exercises.map((it, i) => (
-                <li key={it.id} className="flex items-center gap-3 rounded-xl border border-ink-800 bg-ink-850 p-2.5">
-                  <span className="w-5 text-center text-xs font-semibold text-ink-500">{i + 1}</span>
-                  <span className="h-14 w-16 shrink-0 rounded-lg bg-ink-900"><ExerciseFigure pattern={it.exercise.pattern} equipment={it.exercise.equipment} className="h-full w-full" /></span>
+                <li key={it.id} className="group flex items-center gap-3 rounded-2xl bg-white/[0.03] p-2 ring-1 ring-white/[0.05]">
+                  <ExerciseMedia exercise={it.exercise} animate="hover" compact className="h-[72px] w-[72px] shrink-0" rounded="rounded-xl" />
+                  <span className="num w-5 text-center text-lg text-ink-500">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-white">{it.exercise.name}</span>
+                    <span className="block truncate font-semibold text-white">{it.exercise.name}</span>
                     <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-400">
                       <span className="flex items-center gap-1"><Repeat className="h-3 w-3" />{it.sets} × {it.reps_min === it.reps_max ? it.reps_min : `${it.reps_min}-${it.reps_max}`}{it.exercise.is_timed ? ' s' : ''}</span>
                       <span className="flex items-center gap-1"><Timer className="h-3 w-3" />{it.rest_seconds}s descanso</span>

@@ -50,16 +50,16 @@ export default function Profile() {
   return (
     <div>
       <PageHeader title="Mi perfil" />
-      <Card className="mb-6 flex items-center gap-4">
+      <Card className="relative mb-6 flex flex-wrap items-center gap-4">
         <Avatar name={user.full_name} initials={user.initials} size="xl" />
-        <div className="flex-1">
-          <p className="font-display text-2xl font-semibold text-white">{user.full_name}</p>
-          <p className="text-sm text-ink-400">{user.email}</p>
-          <div className="mt-2 flex gap-2"><Badge tone="brand">{ROLE_LABEL[membership.role]}</Badge><Badge>{membership.gym.name}</Badge>{membership.code && <Badge>#{membership.code}</Badge>}</div>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[30px] font-bold leading-none text-white">{user.full_name}</p>
+          <p className="mt-1 truncate text-sm text-ink-400">{user.email}</p>
+          <div className="mt-3 flex flex-wrap gap-2"><Badge tone="brand">{ROLE_LABEL[membership.role]}</Badge><Badge>{membership.gym.name}</Badge>{membership.code && <Badge>Socio {membership.code}</Badge>}</div>
         </div>
-        <Button variant="ghost" icon={LogOut} onClick={out} className="lg:hidden">Salir</Button>
+        <Button variant="secondary" size="sm" icon={LogOut} onClick={out} className="w-full sm:w-auto lg:hidden">Cerrar sesión</Button>
       </Card>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Datos personales" icon={User} />
           <div className="grid gap-4 sm:grid-cols-2">

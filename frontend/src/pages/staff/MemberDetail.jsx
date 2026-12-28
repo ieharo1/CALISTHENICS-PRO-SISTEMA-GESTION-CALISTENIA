@@ -315,7 +315,7 @@ export default function MemberDetail() {
               {!member.is_active && <Badge tone="red"><UserX className="h-3 w-3" />De baja</Badge>}
             </div>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-400">
-              <span className="font-mono">#{member.code}</span>
+              <span>Socio {member.code}</span>
               {member.user.email && <span className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" />{member.user.email}</span>}
               {member.user.phone && <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" />{member.user.phone}</span>}
               <span>Socio desde {date(member.joined_on)}</span>

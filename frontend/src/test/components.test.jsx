@@ -1,18 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import ExerciseFigure from '../components/ExerciseFigure'
+import ExerciseMedia from '../components/ExerciseMedia'
 import { Badge, Empty, Stat } from '../components/ui'
 import { Heatmap } from '../components/charts'
 import Login from '../pages/public/Login'
 
 describe('componentes', () => {
-  it('dibuja la figura de cada patrón de movimiento', () => {
-    for (const p of ['push', 'pull', 'squat', 'hinge', 'lunge', 'core', 'hold', 'dip', 'cardio', 'row', 'bentrow', 'curl', 'press', 'hang', 'bridge']) {
-      const { container, unmount } = render(<ExerciseFigure pattern={p} title={p} />)
-      expect(container.querySelectorAll('line').length).toBeGreaterThan(5)
-      unmount()
-    }
+  it('anima las dos posturas del ejercicio y tiene lámina sin imágenes', () => {
+    const images = ['/ejercicios/0087-relaxation.svg', '/ejercicios/0087-tension.svg']
+    const { container, rerender } = render(<ExerciseMedia exercise={{ name: 'Dominadas', images }} />)
+    const imgs = container.querySelectorAll('img')
+    expect(imgs).toHaveLength(2)
+    expect(imgs[0]).toHaveClass('pose-a')
+    expect(imgs[1]).toHaveClass('pose-b')
+    expect(screen.getByAltText('Dominadas')).toBeInTheDocument()
+
+    rerender(<ExerciseMedia exercise={{ name: 'Dominadas', images }} paused />)
+    expect(container.querySelector('.poses-paused')).not.toBeNull()
+
+    rerender(<ExerciseMedia exercise={{ name: 'L-sit', muscle_group: 'core', images: [] }} />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByRole('img', { name: 'L-sit' })).toHaveTextContent('Core')
   })
 
   it('muestra estadísticas y estados vacíos', () => {

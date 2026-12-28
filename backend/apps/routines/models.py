@@ -71,6 +71,12 @@ class Exercise(TimeStampedModel):
     pattern = models.CharField("patrón", max_length=10, choices=Pattern.choices, default=Pattern.PUSH)
     is_timed = models.BooleanField("se mide en segundos", default=False)
     image = models.ImageField("imagen", upload_to="exercises/", null=True, blank=True)
+    media = models.JSONField(
+        "ilustraciones",
+        default=list,
+        blank=True,
+        help_text="Archivos de la carpeta /ejercicios/ del frontend; dos archivos se muestran como animación",
+    )
     video_url = models.URLField("video", blank=True)
 
     class Meta:

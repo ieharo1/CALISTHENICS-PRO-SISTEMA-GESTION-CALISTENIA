@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarDays, CreditCard, Dumbbell, LogIn, Phone, ScanLine, TrendingUp, UserPlus, Users, Wallet } from 'lucide-react'
 import { useApi } from '../../lib/useApi'
-import { MEMBER_STATUS, money, shortDate, timeAgo, weekdayDate } from '../../lib/format'
+import { MEMBER_STATUS, cx, money, shortDate, timeAgo, weekdayDate } from '../../lib/format'
 import { useRole, useSession } from '../../store/session'
-import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader, Progress, Skeleton, Stat } from '../../components/ui'
+import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader, Skeleton } from '../../components/ui'
 import { BarsChart, Donut, TrendChart } from '../../components/charts'
+
+const STATUS_BAR = { green: 'bg-emerald-400', amber: 'bg-amber-400', red: 'bg-red-400', blue: 'bg-sky-400', gray: 'bg-ink-500', brand: 'bg-brand', purple: 'bg-violet-400' }
 
 function greeting() {
   const h = new Date().getHours()
@@ -45,51 +47,65 @@ export default function Dashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Socios activos" value={active} icon={Users} hint={`de ${data.members.total} registrados · ${data.members.new_this_month} nuevos este mes`} />
-        <Stat label="Entradas hoy" value={data.checkins.today} icon={LogIn} tone="green" hint={`${data.checkins.week} en los últimos 7 días`} />
-        {isManager ? (
-          <Stat label="Ingresos del mes" value={money(data.revenue.this_month, cur)} icon={Wallet} tone="purple" hint={`${money(data.revenue.today, cur)} cobrados hoy`} />
-        ) : (
-          <Stat label="Entrenos esta semana" value={data.workouts_week} icon={Dumbbell} tone="purple" hint="registrados por los socios" />
-        )}
-        {isManager ? (
-          <Stat label="Por cobrar" value={money(data.revenue.pending, cur)} icon={CreditCard} tone="amber" hint="saldos de membresías recientes" />
-        ) : (
-          <Stat label="Por vencer" value={status.expiring} icon={AlertTriangle} tone="amber" hint="en los próximos días" />
-        )}
-      </div>
+      <section className="card grid grid-cols-2 overflow-hidden xl:grid-cols-4">
+        {[
+          { label: 'Socios activos', value: active, icon: Users, hint: `de ${data.members.total}, ${data.members.new_this_month} nuevos este mes`, accent: true },
+          { label: 'Entradas hoy', value: data.checkins.today, icon: LogIn, hint: `${data.checkins.week} en los últimos 7 días` },
+          isManager
+            ? { label: 'Ingresos del mes', value: money(data.revenue.this_month, cur), icon: Wallet, hint: `${money(data.revenue.today, cur)} cobrados hoy` }
+            : { label: 'Entrenos esta semana', value: data.workouts_week, icon: Dumbbell, hint: 'registrados por los socios' },
+          isManager
+            ? { label: 'Por cobrar', value: money(data.revenue.pending, cur), icon: CreditCard, hint: 'saldos de membresías recientes', warn: data.revenue.pending > 0 }
+            : { label: 'Por vencer', value: status.expiring, icon: AlertTriangle, hint: 'en los próximos días', warn: status.expiring > 0 },
+        ].map((k, i) => (
+          <div key={k.label} className={cx('relative p-5 sm:p-6', i % 2 === 1 && 'border-l border-white/[0.06]', i >= 2 && 'border-t border-white/[0.06] xl:border-t-0', i === 2 && 'xl:border-l')}>
+            {k.accent && <span className="absolute inset-x-0 top-0 h-[3px] bg-brand" />}
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[13px] font-medium text-ink-400">{k.label}</p>
+              <k.icon className={cx('h-[18px] w-[18px]', k.warn ? 'text-amber-300' : 'text-ink-500')} />
+            </div>
+            <p className="kpi mt-3 text-[34px] sm:text-[46px]">{k.value}</p>
+            <p className="mt-2 text-xs text-ink-400">{k.hint}</p>
+          </div>
+        ))}
+      </section>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Asistencia de los últimos 30 días" subtitle="Entradas registradas por día" icon={TrendingUp} />
-          <TrendChart data={data.checkins.series} y="count" height={240} formatter={(v) => `${v} entradas`} domain={[0, 'auto']} />
+          <TrendChart data={data.checkins.series} y="count" height={300} formatter={(v) => `${v} entradas`} domain={[0, 'auto']} />
         </Card>
         <Card>
           <CardHeader title="Estado de los socios" subtitle="Según su última membresía" icon={Users} />
-          <div className="space-y-3">
-            {Object.entries(MEMBER_STATUS).map(([key, s]) => (
-              <Link key={key} to={`/socios?status=${key}`} className="block rounded-xl p-2 transition hover:bg-ink-850">
-                <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <Badge tone={s.tone} dot>{s.label}</Badge>
-                  <span className="font-semibold text-white">{status[key]}</span>
-                </div>
-                <Progress value={status[key]} max={data.members.total} tone={s.tone} />
-              </Link>
+          <p><span className="kpi text-[52px]">{data.members.total}</span><span className="ml-2 text-sm text-ink-400">socios registrados</span></p>
+          <div className="mt-4 flex h-3 gap-[3px] overflow-hidden rounded-full">
+            {Object.entries(MEMBER_STATUS).map(([key, s]) => status[key] > 0 && (
+              <span key={key} className={STATUS_BAR[s.tone]} style={{ flexGrow: status[key] }} title={`${s.label}: ${status[key]}`} />
             ))}
           </div>
+          <ul className="mt-5 space-y-0.5">
+            {Object.entries(MEMBER_STATUS).map(([key, s]) => (
+              <li key={key}>
+                <Link to={`/socios?status=${key}`} className="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition hover:bg-white/[0.04]">
+                  <span className={cx('h-2.5 w-2.5 rounded-full', STATUS_BAR[s.tone])} />
+                  <span className="flex-1 text-ink-300">{s.label}</span>
+                  <span className="num text-xl text-white">{status[key]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card>
           <CardHeader title="Vencen pronto" subtitle="Buen momento para ofrecer la renovación" icon={AlertTriangle}
-            action={<Link to="/socios?status=expiring" className="text-xs link">Ver todos</Link>} />
+            action={<Link to="/socios?status=expiring" className="text-sm font-semibold link">Ver todos</Link>} />
           {data.expiring.length ? (
             <ul className="space-y-1">
               {data.expiring.map((m) => (
                 <li key={m.id}>
-                  <Link to={`/socios/${m.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-ink-850">
+                  <Link to={`/socios/${m.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/[0.04]">
                     <Avatar name={m.name} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-white">{m.name}</span>
@@ -106,19 +122,19 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <CardHeader title="Clases de hoy" icon={CalendarDays} action={<Link to="/clases" className="text-xs link">Horario</Link>} />
+          <CardHeader title="Clases de hoy" icon={CalendarDays} action={<Link to="/clases" className="text-sm font-semibold link">Horario</Link>} />
           {data.classes_today.length ? (
             <ul className="space-y-3">
               {data.classes_today.map((c) => (
                 <li key={c.id} className="flex items-center gap-3">
-                  <span className="w-12 font-mono text-sm text-ink-300">{c.start_time}</span>
+                  <span className="num w-14 text-xl text-white">{c.start_time}</span>
                   <span className="h-9 w-1 rounded-full" style={{ background: c.color }} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-white">{c.name}</span>
                     <span className="block text-xs text-ink-500">{c.trainer || 'Sin entrenador'}</span>
                   </span>
                   <span className="text-right text-xs">
-                    <span className="block font-semibold text-white">{c.booked}/{c.capacity}</span>
+                    <span className="num block text-lg leading-tight text-white">{c.booked}/{c.capacity}</span>
                     <span className="text-ink-500">cupos</span>
                   </span>
                 </li>
@@ -130,12 +146,12 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <CardHeader title="Últimas entradas" icon={LogIn} action={<Link to="/recepcion" className="text-xs link">Recepción</Link>} />
+          <CardHeader title="Últimas entradas" icon={LogIn} action={<Link to="/recepcion" className="text-sm font-semibold link">Recepción</Link>} />
           {data.checkins.recent.length ? (
             <ul className="space-y-1">
               {data.checkins.recent.map((c) => (
                 <li key={c.id}>
-                  <Link to={`/socios/${c.member_id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-ink-850">
+                  <Link to={`/socios/${c.member_id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/[0.04]">
                     <Avatar name={c.name} initials={c.initials} size="xs" />
                     <span className="flex-1 truncate text-sm text-ink-200">{c.name}</span>
                     <span className="text-xs text-ink-500">{timeAgo(c.at)}</span>
@@ -149,7 +165,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className={isManager ? 'xl:col-span-1' : 'xl:col-span-3'}>
           <CardHeader title="Horas pico" subtitle="Entradas por hora, últimos 30 días" icon={TrendingUp} />
           <BarsChart data={hours} x="hour" y="count" height={220} formatter={(v) => `${v} entradas`} />

@@ -69,7 +69,7 @@ export default function Login() {
         </Button>
       </form>
       <div className="mt-8 rounded-2xl border border-ink-800 bg-ink-900 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-ink-500">Probar la demo</p>
+        <p className="text-sm font-semibold text-ink-400">Probar la demo</p>
         <p className="mt-1 text-xs text-ink-500">Disponible si el servidor cargó los datos de ejemplo (contraseña demo12345).</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {DEMOS.map((d) => (

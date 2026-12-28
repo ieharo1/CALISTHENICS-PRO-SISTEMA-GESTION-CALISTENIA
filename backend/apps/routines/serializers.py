@@ -8,20 +8,29 @@ from apps.memberships.serializers import MemberMiniSerializer
 from .models import Exercise, Routine, RoutineAssignment, RoutineDay, RoutineExercise
 
 
-class ExerciseSerializer(serializers.ModelSerializer):
+MEDIA_ROOT_URL = "/ejercicios/"
+
+
+class ExerciseImagesMixin:
+    def get_images(self, obj):
+        return [MEDIA_ROOT_URL + name for name in (obj.media or []) if isinstance(name, str)]
+
+
+class ExerciseSerializer(ExerciseImagesMixin, serializers.ModelSerializer):
     difficulty_display = serializers.CharField(source="get_difficulty_display", read_only=True)
     muscle_group_display = serializers.CharField(source="get_muscle_group_display", read_only=True)
     equipment_display = serializers.CharField(source="get_equipment_display", read_only=True)
     pattern_display = serializers.CharField(source="get_pattern_display", read_only=True)
     is_custom = serializers.SerializerMethodField()
     steps = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
 
     class Meta:
         model = Exercise
         fields = [
             "id", "name", "description", "instructions", "steps", "difficulty", "difficulty_display", "muscle_group",
             "muscle_group_display", "secondary_muscles", "equipment", "equipment_display", "pattern", "pattern_display",
-            "is_timed", "image", "video_url", "is_custom",
+            "is_timed", "image", "images", "video_url", "is_custom",
         ]
 
     def get_is_custom(self, obj):
@@ -40,13 +49,14 @@ class ExerciseSerializer(serializers.ModelSerializer):
         return value
 
 
-class ExerciseMiniSerializer(serializers.ModelSerializer):
+class ExerciseMiniSerializer(ExerciseImagesMixin, serializers.ModelSerializer):
     muscle_group_display = serializers.CharField(source="get_muscle_group_display", read_only=True)
     equipment_display = serializers.CharField(source="get_equipment_display", read_only=True)
+    images = serializers.SerializerMethodField()
 
     class Meta:
         model = Exercise
-        fields = ["id", "name", "muscle_group", "muscle_group_display", "equipment", "equipment_display", "pattern", "is_timed", "difficulty"]
+        fields = ["id", "name", "muscle_group", "muscle_group_display", "equipment", "equipment_display", "pattern", "is_timed", "difficulty", "images"]
 
 
 class ExerciseQueryset(serializers.PrimaryKeyRelatedField):
