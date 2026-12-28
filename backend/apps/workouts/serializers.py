@@ -2,6 +2,7 @@
 
 from rest_framework import serializers
 from .models import WorkoutLog, WorkoutExercise
+from apps.routines.models import Exercise
 from apps.routines.serializers import ExerciseSerializer
 
 
@@ -10,7 +11,7 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
 
     exercise = ExerciseSerializer(read_only=True)
     exercise_id = serializers.PrimaryKeyRelatedField(
-        queryset=None, source="exercise", write_only=True
+        queryset=Exercise.objects.all(), source="exercise", write_only=True
     )
 
     class Meta:

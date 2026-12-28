@@ -115,6 +115,7 @@ CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA/
 │   ├── vite.config.js
 │   └── Dockerfile
 ├── docs/assets/                # Banner y capturas del README
+├── nginx/                      # Proxy inverso opcional (puerto 8080)
 ├── docker-compose.yml
 └── .env.example
 ```

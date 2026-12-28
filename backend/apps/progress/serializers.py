@@ -2,6 +2,7 @@
 
 from rest_framework import serializers
 from .models import Progress
+from apps.routines.models import Exercise
 from apps.routines.serializers import ExerciseSerializer
 
 
@@ -11,7 +12,7 @@ class ProgressSerializer(serializers.ModelSerializer):
     user = serializers.StringRelatedField(read_only=True)
     exercise = ExerciseSerializer(read_only=True)
     exercise_id = serializers.PrimaryKeyRelatedField(
-        queryset=None, source="exercise", write_only=True
+        queryset=Exercise.objects.all(), source="exercise", write_only=True
     )
     total_volume = serializers.FloatField(read_only=True)
 
