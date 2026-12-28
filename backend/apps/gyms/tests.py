@@ -1,6 +1,4 @@
-from datetime import timedelta
 
-from django.utils import timezone
 
 from apps.core.testing import GymTestCase
 from apps.gyms.models import GymMember

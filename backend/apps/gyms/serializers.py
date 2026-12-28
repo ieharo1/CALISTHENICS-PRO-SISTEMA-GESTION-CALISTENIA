@@ -27,7 +27,8 @@ class GymSettingsSerializer(serializers.ModelSerializer):
         fields = [
             "id", "name", "slug", "legal_name", "tax_id", "email", "phone", "whatsapp", "address", "city",
             "country", "timezone", "currency", "opening_hours", "logo", "brand_color", "join_code",
-            "allow_self_signup", "checkin_requires_membership", "expiring_notice_days", "created_at",
+            "allow_self_signup", "checkin_requires_membership", "expiring_notice_days", "store_enabled",
+            "vip_store_discount", "vip_guest_passes", "created_at",
         ]
         read_only_fields = ["id", "slug", "join_code", "created_at"]
 

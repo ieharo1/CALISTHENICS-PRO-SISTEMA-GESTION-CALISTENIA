@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Building2, Copy, KeyRound, Palette, RefreshCw, Save, ShieldCheck } from 'lucide-react'
+import { Building2, Copy, KeyRound, Palette, RefreshCw, Save, ShieldCheck, Crown } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { hexToRgb } from '../../lib/format'
@@ -92,6 +92,16 @@ function GeneralSettings() {
             <div className="space-y-4">
               <Toggle checked={form.checkin_requires_membership} onChange={(v) => setForm({ ...form, checkin_requires_membership: v })} label="Pedir membresía vigente" description="Recepción avisa si la membresía venció o se acabaron las visitas." />
               <Field label="Avisar vencimientos con (días)"><Input type="number" min="1" max="30" value={form.expiring_notice_days} onChange={set('expiring_notice_days')} /></Field>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title="Tienda y club VIP" icon={Crown} />
+            <div className="space-y-4">
+              <Toggle checked={form.store_enabled} onChange={(v) => setForm({ ...form, store_enabled: v })} label="Tienda en la app de socios" description="Los socios reservan productos y pagan al retirarlos en recepción." />
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Descuento VIP en la tienda (%)"><Input type="number" min="0" max="100" value={form.vip_store_discount} onChange={set('vip_store_discount')} /></Field>
+                <Field label="Pases de invitado VIP por mes"><Input type="number" min="0" max="20" value={form.vip_guest_passes} onChange={set('vip_guest_passes')} /></Field>
+              </div>
             </div>
           </Card>
         </div>

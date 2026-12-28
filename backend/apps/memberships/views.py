@@ -127,7 +127,7 @@ class PaymentViewSet(GymModelViewSet):
         return [HasPerm("payments.record")()]
 
     def get_base_queryset(self):
-        qs = Payment.objects.select_related("member__user", "subscription__plan", "branch")
+        qs = Payment.objects.select_related("member__user", "subscription__plan", "branch", "invoice")
         if not self.is_staff_role:
             return qs.filter(member=self.membership)
         if not has_perm(self.membership, "payments.view"):

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Apple, BarChart3, Bell, BookOpen, CalendarDays, ChevronDown, CreditCard, Dumbbell, FileBarChart, History as HistoryIcon, Home,
-  LayoutDashboard, ListChecks, LogOut, MapPin, Menu, Plus, QrCode, ScanLine, Scale, Settings, User, Users, UsersRound, X,
+  Apple, BadgeCheck, BarChart3, Bell, BookOpen, CalendarDays, ChevronDown, CreditCard, Crown, Dumbbell, FileBarChart, FileText, History as HistoryIcon, Home, LayoutDashboard, ListChecks, LogOut, MapPin, Menu, Plus, QrCode, Receipt, Scale, ScanLine, Settings, ShoppingBag, User, Users, UsersRound, X,
 } from 'lucide-react'
 import api from '../lib/api'
 import { cx, hexToRgb, ROLE_LABEL } from '../lib/format'
@@ -18,6 +17,10 @@ const STAFF_NAV = [
   { to: '/socios', label: 'Socios', icon: Users, perm: ['members.view'] },
   { to: '/membresias', label: 'Membresías y pagos', icon: CreditCard, perm: ['payments.view', 'plans.manage', 'memberships.sell'] },
   { to: '/clases', label: 'Clases', icon: CalendarDays },
+  { section: 'Negocio' },
+  { to: '/tienda', label: 'Tienda', icon: ShoppingBag, perm: ['store.sell', 'store.manage'] },
+  { to: '/facturacion', label: 'Facturación', icon: FileText, perm: ['invoices.manage'] },
+  { to: '/personal', label: 'Personal', icon: BadgeCheck, perm: ['staff.manage', 'staff.attendance'] },
   { section: 'Entrenamiento' },
   { to: '/rutinas', label: 'Rutinas', icon: ListChecks },
   { to: '/ejercicios', label: 'Ejercicios', icon: BookOpen },
@@ -39,6 +42,9 @@ const MEMBER_NAV = [
   { to: '/mis-clases', label: 'Clases', icon: CalendarDays },
   { to: '/ejercicios', label: 'Ejercicios', icon: BookOpen },
   { to: '/mi-membresia', label: 'Mi membresía', icon: CreditCard },
+  { to: '/catalogo', label: 'Tienda', icon: ShoppingBag },
+  { to: '/mis-compras', label: 'Mis compras', icon: Receipt },
+  { to: '/vip', label: 'Club VIP', icon: Crown },
 ]
 
 const MOBILE_MEMBER = [
@@ -63,7 +69,7 @@ function NavItem({ item, onClick }) {
       onClick={onClick}
       className={({ isActive }) =>
         cx(
-          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition',
+          'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] font-medium transition',
           isActive ? 'bg-white/[0.06] text-white' : 'text-ink-400 hover:bg-white/[0.035] hover:text-white',
         )
       }
@@ -217,7 +223,7 @@ function Sidebar({ onNavigate }) {
   }
 
   return (
-    <div className="flex h-full flex-col gap-5 p-4">
+    <div className="flex h-full flex-col gap-4 p-4">
       <Logo className="px-1 pt-1" sub="Software para gimnasios" />
       <GymSwitcher />
       {isStaff && <BranchSwitcher />}
@@ -226,10 +232,10 @@ function Sidebar({ onNavigate }) {
           <Plus className="h-4 w-4" strokeWidth={2.5} /> Empezar entreno
         </NavLink>
       )}
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
+      <nav className="thin-scroll -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-2">
         {items.map((item, i) =>
           item.section ? (
-            <p key={i} className="mt-4 px-3 pb-1 text-xs font-medium text-ink-500 first:mt-0">
+            <p key={i} className="mt-3 px-3 pb-1 text-xs font-medium text-ink-500 first:mt-0">
               {item.section}
             </p>
           ) : (

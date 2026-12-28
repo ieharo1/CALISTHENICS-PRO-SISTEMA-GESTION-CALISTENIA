@@ -17,15 +17,32 @@ from apps.attendance.models import CheckIn
 from apps.classes.models import ClassBooking, GymClass
 from apps.core.models import AuditLog
 from apps.gyms.models import Branch, Gym, GymMember
+from apps.invoicing.models import InvoiceSettings
+from apps.invoicing.services import invoice_order, invoice_payment
+from apps.memberships.models import GuestPass
 from apps.nutrition.models import Meal, NutritionPlan
+from apps.staff.models import Employee, Shift, TimeEntry
+from apps.staff.services import late_minutes
+from apps.store.models import Order, Product
+from apps.store.services import create_order, move_stock
 from apps.gyms.services import create_gym_with_owner
 from apps.memberships.models import Payment, Plan, Subscription
 from apps.progress.models import BodyMeasurement
 from apps.routines.models import Exercise, Routine, RoutineAssignment, RoutineDay, RoutineExercise
-from apps.workouts.models import WorkoutSession, WorkoutSet
+from apps.workouts.models import WorkoutSession
 from apps.workouts.services import start_session
 
 User = get_user_model()
+
+
+def make_cedula(rng):
+    """Cédula ecuatoriana con dígito verificador válido (números de ejemplo)."""
+    base = f"{rng.choice([17, 17, 17, 9, 1, 18]):02d}{rng.randint(0, 5)}{rng.randint(0, 999999):06d}"
+    total = 0
+    for i, ch in enumerate(base):
+        n = int(ch) * (2 if i % 2 == 0 else 1)
+        total += n - 9 if n > 9 else n
+    return base + str((10 - total % 10) % 10)
 PASSWORD = "demo12345"
 GYM_NAME = "Fuerza Urbana"
 
@@ -99,6 +116,7 @@ class Command(BaseCommand):
             Routine.objects.filter(gym=existing).delete()
             Payment.objects.filter(gym=existing).delete()
             Subscription.objects.filter(gym=existing).delete()
+            Order.objects.filter(gym=existing).delete()
             existing.delete()
             User.objects.filter(email__in=emails, gym_memberships__isnull=True).delete()
 
@@ -123,7 +141,6 @@ class Command(BaseCommand):
         carolina.save()
         cumbaya = Branch.objects.create(gym=gym, name="Cumbayá", address="Av. Interoceánica km 12, Plaza del Rancho", city="Quito",
                                         phone="02 289 5566", opening_hours="Lun a Vie 6:00 a 21:00 · Sáb 8:00 a 13:00", capacity=80, color="#22C55E")
-        branches = [carolina, cumbaya]
 
         admin = GymMember.objects.create(gym=gym, user=self._user("recepcion@demo.com", "Karla", "Ruiz", "0987654321"), role="reception", joined_on=today - timedelta(days=300))
         admin.branches.set([carolina])
@@ -164,9 +181,11 @@ class Command(BaseCommand):
             joined_on=today - timedelta(days=150), birth_date=today.replace(year=today.year - 27), gender="female",
             goals="Lograr 10 dominadas seguidas y bajar a 62 kg.", weight_goal_kg=Decimal("62.0"), weekly_goal=4,
             emergency_contact="Jorge Montalvo", emergency_phone="0991110000", home_branch=carolina, height_cm=Decimal("165.0"),
+            id_number="1713175071",
         )
         self._sell(gym, star, plans["Trimestral"], today - timedelta(days=150), owner, rng, paid=True)
-        self._sell(gym, star, plans["Trimestral"], today - timedelta(days=60), owner, rng, paid=True)
+        self._sell(gym, star, plans["Trimestral"], today - timedelta(days=102), owner, rng, paid=True)
+        self._sell(gym, star, plans["VIP Black"], today - timedelta(days=12), owner, rng, paid=True)
         members = [star]
 
         used = {("Valeria", "Montalvo")}
@@ -182,7 +201,7 @@ class Command(BaseCommand):
             home = carolina if rng.random() < 0.6 else cumbaya
             m = GymMember.objects.create(
                 gym=gym, user=self._user(email, fn, ln, f"09{rng.randint(10000000, 99999999)}"), role="member",
-                trainer=rng.choice(coaches + [None]), joined_on=joined, gender=gender, home_branch=home,
+                trainer=rng.choice(coaches + [None]), joined_on=joined, gender=gender, home_branch=home, id_number=make_cedula(rng),
                 weekly_goal=rng.choice([2, 3, 3, 4, 5]),
                 height_cm=Decimal(str(rng.randint(152, 172) if gender == "female" else rng.randint(165, 190))),
                 birth_date=today.replace(year=today.year - rng.randint(19, 52), day=min(today.day, 28)) - timedelta(days=rng.randint(0, 300)),
@@ -229,6 +248,11 @@ class Command(BaseCommand):
         for m in members[1:9]:
             self._nutrition(gym, m, rng.choice(coaches), rng.choice(["lose", "maintain", "gain"]), rng.choice([1900, 2200, 2500, 2800]))
         self._audit(gym, owner, admin, reception2, members, carolina, cumbaya, rng)
+        self._store(gym, members, star, admin, reception2, carolina, cumbaya, today, rng)
+        self._staff(gym, admin, reception2, coach1, coach2, carolina, cumbaya, today, rng)
+        GuestPass.objects.create(gym=gym, member=star, guest_name="Daniela Ruiz", guest_id_number=make_cedula(rng), date=today - timedelta(days=35),
+                                 used_at=timezone.now() - timedelta(days=35), used_branch=carolina)
+        GuestPass.objects.create(gym=gym, member=star, guest_name="Martín Vega", date=today + timedelta(days=2))
         for m in members[1:14]:
             r = rng.choice(routines)
             RoutineAssignment.objects.create(gym=gym, routine=r, member=m, assigned_by=rng.choice(coaches).user, start_date=today - timedelta(days=rng.randint(10, 50)))
@@ -290,6 +314,121 @@ class Command(BaseCommand):
         for i, (name, at, foods, share) in enumerate(meals):
             Meal.objects.create(plan=plan, order=i, name=name, time=time.fromisoformat(at), foods=foods,
                                 calories=int(calories * share), protein_g=int(protein * share), carbs_g=int(carbs * share), fat_g=int(fat * share))
+
+    PRODUCTS = [
+        # nombre, categoría, marca, precio sin IVA, costo, IVA, color, stock Carolina, stock Cumbayá, solo VIP
+        ("Proteína whey 2 lb vainilla", "supplements", "Optimum", "38.00", "24.00", "15", "#F97316", 14, 6, False),
+        ("Proteína whey 2 lb chocolate", "supplements", "Optimum", "38.00", "24.00", "15", "#A16207", 9, 4, False),
+        ("Creatina monohidratada 300 g", "supplements", "MuscleTech", "26.00", "15.50", "15", "#3B82F6", 11, 2, False),
+        ("Pre entreno C4 30 servicios", "supplements", "Cellucor", "32.00", "20.00", "15", "#EF4444", 3, 5, False),
+        ("BCAA 2:1:1 polvo", "supplements", "Scivation", "29.00", "17.00", "15", "#22C55E", 7, 3, False),
+        ("Agua sin gas 600 ml", "drinks", "Tesalia", "0.70", "0.30", "0", "#06B6D4", 60, 35, False),
+        ("Bebida isotónica 500 ml", "drinks", "Gatorade", "1.30", "0.75", "15", "#14B8A6", 34, 20, False),
+        ("Batido de proteína listo 330 ml", "drinks", "Fuerza Urbana", "3.50", "1.60", "15", "#EC4899", 18, 4, False),
+        ("Barra de proteína 60 g", "snacks", "Quest", "2.80", "1.40", "15", "#EAB308", 40, 22, False),
+        ("Mix de frutos secos 100 g", "snacks", "Nature's Heart", "2.20", "1.10", "0", "#84CC16", 25, 2, False),
+        ("Camiseta Fuerza Urbana", "apparel", "Fuerza Urbana", "17.39", "8.00", "15", "#E11D48", 12, 8, False),
+        ("Buzo con capucha Black", "apparel", "Fuerza Urbana", "34.78", "16.00", "15", "#FBBF24", 4, 2, True),
+        ("Guantes de entrenamiento", "accessories", "Harbinger", "15.00", "7.50", "15", "#8B5CF6", 10, 5, False),
+        ("Shaker 700 ml", "accessories", "BlenderBottle", "8.00", "3.20", "15", "#F43F5E", 22, 12, False),
+        ("Bandas de resistencia x5", "accessories", "Fuerza Urbana", "18.00", "7.00", "15", "#10B981", 6, 3, False),
+        ("Toalla de microfibra", "accessories", "Fuerza Urbana", "9.00", "3.50", "15", "#64748B", 15, 9, False),
+        ("Evaluación con nutricionista", "services", "Fuerza Urbana", "20.00", "0", "15", "#FBBF24", None, None, False),
+    ]
+
+    def _store(self, gym, members, star, reception, reception2, carolina, cumbaya, today, rng):
+        products = []
+        for name, cat, brand, price, cost, tax, color, s1, s2, vip in self.PRODUCTS:
+            p = Product.objects.create(gym=gym, name=name, category=cat, brand=brand, price=Decimal(price), cost=Decimal(cost),
+                                       tax_rate=Decimal(tax), color=color, track_stock=s1 is not None, vip_only=vip,
+                                       min_stock=5 if cat != "drinks" else 12, sku=f"FU-{len(products) + 1:03d}")
+            if s1 is not None:
+                move_stock(p, carolina, s1 + 14, "purchase", reason="Compra inicial a proveedor", unit_cost=p.cost)
+                move_stock(p, cumbaya, s2 + 7, "purchase", reason="Compra inicial a proveedor", unit_cost=p.cost)
+            products.append(p)
+        cfg, _ = InvoiceSettings.objects.get_or_create(gym=gym)
+        cfg.enabled, cfg.ruc, cfg.legal_name, cfg.trade_name = True, "3091847212001", "FUERZA URBANA DEMO S.A.S.", "Fuerza Urbana"
+        cfg.head_office_address, cfg.rimpe = "Av. República de El Salvador N34-12, Quito", "emprendedor"
+        cfg.save()
+        sellable = [p for p in products if p.is_active and not p.vip_only]
+        weights = [3, 2, 2, 1, 1, 8, 6, 4, 7, 3, 1, 0, 1, 3, 1, 2, 1]
+        for d in range(30, -1, -1):
+            day = today - timedelta(days=d)
+            for _ in range(rng.randint(2, 7)):
+                branch = carolina if rng.random() < 0.65 else cumbaya
+                picks = rng.choices(sellable, weights=weights[:len(sellable)], k=rng.randint(1, 3))
+                items = {}
+                for p in picks:
+                    items[p] = items.get(p, 0) + (1 if p.category not in ("drinks", "snacks") else rng.randint(1, 3))
+                buyer = rng.choice(members + [None, None, None])
+                ok = all(not p.track_stock or p.stock_in(branch) >= q for p, q in items.items())
+                if not ok:
+                    continue
+                at = timezone.make_aware(datetime.combine(day, time(rng.choice([7, 8, 12, 17, 18, 19, 20]), rng.randint(0, 59))))
+                if at > timezone.now():
+                    continue
+                order = create_order(gym=gym, branch=branch, items=list(items.items()), member=buyer,
+                                     by=(reception if branch == carolina else reception2).user, method=rng.choice(["cash", "cash", "transfer", "card"]))
+                Order.objects.filter(pk=order.pk).update(created_at=at, paid_at=at)
+                order.movements.update(created_at=at)
+                if order.total <= 50 and rng.random() < 0.25:
+                    invoice_order(order, {"customer_id_type": "07"})
+                elif buyer and rng.random() < 0.2:
+                    invoice_order(order, {"customer_id_type": "05", "customer_id": buyer.id_number, "customer_name": buyer.user.get_full_name(),
+                                          "customer_email": buyer.user.email})
+        # pedidos de la app esperando en recepción, uno de la socia demo con su descuento VIP
+        whey, shaker, bar = products[0], products[13], products[8]
+        for p in (whey, shaker, bar, products[6]):
+            for br in (carolina, cumbaya):
+                if p.stock_in(br) < 8:
+                    move_stock(p, br, 12, "purchase", reason="Reposición del proveedor", unit_cost=p.cost)
+        create_order(gym=gym, branch=carolina, items=[(whey, 1), (shaker, 1)], member=star, channel="app")
+        for m in members[3:5]:
+            create_order(gym=gym, branch=m.home_branch or carolina, items=[(bar, 2), (products[6], 2)], member=m, channel="app")
+        from apps.invoicing.models import Invoice
+        from apps.invoicing.services import simulate_authorization
+
+        for inv in Invoice.objects.filter(gym=gym):
+            simulate_authorization(inv)
+        for pay in star.payments.order_by("-paid_on")[:2]:
+            simulate_authorization(invoice_payment(pay, {"customer_id_type": "05", "customer_id": star.id_number,
+                                                         "customer_name": "Valeria Montalvo", "customer_email": "socio@demo.com"}))
+
+    def _staff(self, gym, reception, reception2, coach1, coach2, carolina, cumbaya, today, rng):
+        people = [
+            (reception, "Karla", "Ruiz", "reception", carolina, "#F97316", [(d, "06:00", "14:00") for d in range(5)] + [(5, "08:00", "14:00"), (6, "08:00", "14:00")]),
+            (reception2, "Pedro", "Lasso", "reception", cumbaya, "#22C55E", [(d, "13:00", "21:00") for d in range(5)]),
+            (coach1, "Diego", "Benítez", "trainer", carolina, "#3B82F6", [(d, "06:00", "12:00") for d in (0, 2, 4)] + [(d, "16:00", "21:00") for d in (1, 3)]),
+            (coach2, "María", "Castillo", "trainer", cumbaya, "#A855F7", [(d, "07:00", "13:00") for d in range(5)]),
+            (None, "Rosa", "Quishpe", "cleaning", carolina, "#EAB308", [(d, "05:30", "11:30") for d in range(6)] + [(6, "07:30", "14:30")]),
+            (None, "Luis", "Chicaiza", "maintenance", None, "#14B8A6", [(d, "09:00", "13:00") for d in (1, 3, 5)]),
+        ]
+        salaries = {"reception": ("520", None), "trainer": ("700", "6.50"), "cleaning": ("470", None), "maintenance": (None, "5.00")}
+        for member, first, last, pos, branch, color, shifts in people:
+            sal, rate = salaries[pos]
+            emp = Employee.objects.create(
+                gym=gym, member=member, branch=branch, first_name=first, last_name=last, position=pos, color=color,
+                contract="hourly" if pos == "maintenance" else "full", hire_date=today - timedelta(days=rng.randint(90, 600)),
+                salary=Decimal(sal) if sal else None, hourly_rate=Decimal(rate) if rate else None,
+                phone=f"09{rng.randint(10000000, 99999999)}", email=member.user.email if member else "",
+            )
+            for wd, start, end in shifts:
+                Shift.objects.create(gym=gym, employee=emp, branch=branch, weekday=wd, start_time=time.fromisoformat(start), end_time=time.fromisoformat(end))
+            emp_shifts = list(emp.shifts.all())
+            for d in range(21, -1, -1):
+                day = today - timedelta(days=d)
+                for s in [x for x in emp_shifts if x.weekday == day.weekday()]:
+                    if d > 0 and rng.random() < 0.06:
+                        continue  # falta
+                    delay = rng.choice([-8, -5, -3, -2, 0, 0, 1, 3, 4, 7, 12, 18]) if rng.random() < 0.85 else rng.randint(20, 35)
+                    cin = timezone.make_aware(datetime.combine(day, s.start_time)) + timedelta(minutes=delay)
+                    cout = timezone.make_aware(datetime.combine(day, s.end_time)) + timedelta(minutes=rng.randint(-5, 15))
+                    now = timezone.now()
+                    if cin > now:
+                        continue
+                    TimeEntry.objects.create(gym=gym, employee=emp, branch=s.branch or carolina, clock_in=cin,
+                                             clock_out=cout if cout < now else None, source="self" if member else "desk",
+                                             late_minutes=late_minutes(emp, cin))
 
     def _audit(self, gym, owner, reception, reception2, members, carolina, cumbaya, rng):
         now = timezone.now()
