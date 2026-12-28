@@ -1,32 +1,12 @@
-#!/bin/bash
-
-# Script para ejecutar migraciones y seed data
+#!/bin/sh
+# Arranque del backend en Docker: migra, junta estáticos, carga la demo si se pide y levanta gunicorn.
 set -e
 
-echo "Esperando a que PostgreSQL esté listo..."
-while ! pg_isready -h db -p 5432 -U postgres; do
-    sleep 1
-done
-
-echo "Ejecutando migraciones..."
 python manage.py migrate --noinput
-
-echo "Recolectando archivos estáticos..."
 python manage.py collectstatic --noinput
 
-echo "Creando superusuario si no existe..."
-python manage.py shell << EOF
-from django.contrib.auth import get_user_model
-User = get_user_model()
-if not User.objects.filter(username='admin').exists():
-    User.objects.create_superuser('admin', 'admin@example.com', 'admin123')
-    print('Superusuario creado: admin/admin123')
-else:
-    print('El superusuario ya existe')
-EOF
+if [ "${SEED_DEMO:-0}" = "1" ]; then
+  python manage.py seed_demo
+fi
 
-echo "Cargando datos iniciales de ejercicios..."
-python manage.py loaddata exercises.json || echo "No se encontraron datos iniciales o ya fueron cargados"
-
-echo "Iniciando servidor..."
-exec python manage.py runserver 0.0.0.0:8000
+exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers "${GUNICORN_WORKERS:-3}" --access-logfile -

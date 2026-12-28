@@ -1,109 +1,111 @@
-"""Vistas de la app de usuarios."""
+"""Autenticación, alta de gimnasios y perfil."""
 
-from rest_framework import generics, status, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
-from django.contrib.auth import get_user_model
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .serializers import (
-    UserSerializer,
-    UserRegistrationSerializer,
+    AcceptInviteSerializer,
     ChangePasswordSerializer,
-    CustomTokenObtainPairSerializer,
+    JoinGymSerializer,
+    LoginSerializer,
+    RegisterGymSerializer,
+    UserSerializer,
+    memberships_payload,
+    session_payload,
 )
 
-User = get_user_model()
+
+class LoginView(TokenObtainPairView):
+    serializer_class = LoginSerializer
 
 
-class CustomTokenObtainPairView(TokenObtainPairView):
-    """Vista personalizada para obtener tokens JWT."""
-
-    serializer_class = CustomTokenObtainPairSerializer
-
-
-class UserRegistrationView(generics.CreateAPIView):
-    """Vista para registrar nuevos usuarios."""
-
-    queryset = User.objects.all()
+class _SessionCreateView(generics.GenericAPIView):
     permission_classes = [permissions.AllowAny]
-    serializer_class = UserRegistrationSerializer
+    authentication_classes = []
 
-    def create(self, request, *args, **kwargs):
-        """Crear usuario y retornar tokens."""
+    def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        return Response(session_payload(user), status=self.success_status)
 
-        # Generar tokens para el nuevo usuario
-        refresh = RefreshToken.for_user(user)
+    success_status = status.HTTP_201_CREATED
 
+
+class RegisterGymView(_SessionCreateView):
+    """Crea un gimnasio nuevo y la cuenta de su dueño."""
+
+    serializer_class = RegisterGymSerializer
+
+
+class JoinGymView(_SessionCreateView):
+    """Crea la cuenta de un socio con el código del gimnasio."""
+
+    serializer_class = JoinGymSerializer
+
+
+class AcceptInviteView(_SessionCreateView):
+    """El invitado define su contraseña y entra."""
+
+    serializer_class = AcceptInviteSerializer
+    success_status = status.HTTP_200_OK
+
+
+class InvitePreviewView(APIView):
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request, token):
+        from apps.gyms.models import Invitation
+
+        invite = Invitation.objects.select_related("member__user", "member__gym").filter(token=token).first()
+        if invite is None or not invite.is_valid:
+            return Response({"valid": False}, status=status.HTTP_404_NOT_FOUND)
+        user = invite.member.user
         return Response(
             {
-                "user": UserSerializer(user).data,
-                "tokens": {
-                    "refresh": str(refresh),
-                    "access": str(refresh.access_token),
-                },
-                "message": "Usuario registrado exitosamente.",
-            },
-            status=status.HTTP_201_CREATED,
+                "valid": True,
+                "gym": {"name": invite.member.gym.name, "brand_color": invite.member.gym.brand_color},
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "role": invite.member.role,
+            }
         )
 
 
-class UserProfileView(generics.RetrieveUpdateAPIView):
-    """Vista para obtener y actualizar el perfil del usuario."""
-
+class MeView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
     def get_object(self):
-        """Retornar el usuario actual."""
         return self.request.user
 
+    def retrieve(self, request, *args, **kwargs):
+        user = self.get_object()
+        return Response({"user": UserSerializer(user).data, "memberships": memberships_payload(user)})
 
-class ChangePasswordView(generics.UpdateAPIView):
-    """Vista para cambiar la contraseña."""
 
+class ChangePasswordView(generics.GenericAPIView):
     serializer_class = ChangePasswordSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
-    def get_object(self):
-        """Retornar el usuario actual."""
-        return self.request.user
-
-    def update(self, request, *args, **kwargs):
-        """Validar y actualizar la contraseña."""
+    def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        user = self.get_object()
-        user.set_password(serializer.validated_data["new_password"])
-        user.save()
-
-        return Response(
-            {"message": "Contraseña actualizada exitosamente."},
-            status=status.HTTP_200_OK,
-        )
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save(update_fields=["password"])
+        return Response({"message": "Contraseña actualizada."})
 
 
 class LogoutView(APIView):
-    """Vista para cerrar sesión (blacklist del refresh token)."""
-
-    permission_classes = [permissions.IsAuthenticated]
-
     def post(self, request):
-        """Blacklistear el refresh token."""
-        try:
-            refresh_token = request.data.get("refresh")
-            if refresh_token:
-                token = RefreshToken(refresh_token)
-                token.blacklist()
-            return Response(
-                {"message": "Sesión cerrada exitosamente."}, status=status.HTTP_200_OK
-            )
-        except Exception:
-            return Response(
-                {"error": "Token inválido."}, status=status.HTTP_400_BAD_REQUEST
-            )
+        token = request.data.get("refresh")
+        if token:
+            try:
+                RefreshToken(token).blacklist()
+            except TokenError:
+                pass
+        return Response({"message": "Sesión cerrada."})

@@ -1,16 +1,9 @@
-"""URLs de la app de rutinas."""
+from rest_framework.routers import SimpleRouter
 
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from .views import AssignmentViewSet, ExerciseViewSet, RoutineViewSet
 
-from .views import ExerciseViewSet, RoutineViewSet
-
-app_name = "routines"
-
-router = DefaultRouter()
-router.register(r"exercises", ExerciseViewSet, basename="exercise")
-router.register(r"routines", RoutineViewSet, basename="routine")
-
-urlpatterns = [
-    path("", include(router.urls)),
-]
+router = SimpleRouter()
+router.register("exercises", ExerciseViewSet, basename="exercise")
+router.register("routines", RoutineViewSet, basename="routine")
+router.register("assignments", AssignmentViewSet, basename="assignment")
+urlpatterns = router.urls

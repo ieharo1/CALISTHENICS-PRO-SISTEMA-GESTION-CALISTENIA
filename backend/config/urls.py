@@ -1,16 +1,33 @@
-"""URL configuration for Calisthenics API."""
+"""Rutas principales de la API."""
 
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+from apps.core.views import HealthView
+
+api_v1 = [
+    path("health/", HealthView.as_view(), name="health"),
+    path("auth/", include("apps.users.urls")),
+    path("gym/", include("apps.gyms.urls")),
+    path("", include("apps.memberships.urls")),
+    path("", include("apps.attendance.urls")),
+    path("", include("apps.classes.urls")),
+    path("", include("apps.routines.urls")),
+    path("", include("apps.workouts.urls")),
+    path("", include("apps.progress.urls")),
+    path("schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
+]
+
+admin.site.site_header = "Calisthenics Pro · Administración"
+admin.site.site_title = "Calisthenics Pro"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/v1/auth/", include("apps.users.urls")),
-    path("api/v1/routines/", include("apps.routines.urls")),
-    path("api/v1/workouts/", include("apps.workouts.urls")),
-    path("api/v1/progress/", include("apps.progress.urls")),
+    path("api/v1/", include(api_v1)),
 ]
 
 if settings.DEBUG:

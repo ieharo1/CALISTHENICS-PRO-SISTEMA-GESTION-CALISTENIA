@@ -1,147 +1,76 @@
-"""Serializers de la app de entrenamientos."""
-
+from django.db.models import Q
 from rest_framework import serializers
-from .models import WorkoutLog, WorkoutExercise
+
 from apps.routines.models import Exercise
-from apps.routines.serializers import ExerciseSerializer
+from apps.routines.serializers import ExerciseMiniSerializer
+
+from .models import WorkoutSession, WorkoutSet
 
 
-class WorkoutExerciseSerializer(serializers.ModelSerializer):
-    """Serializer para WorkoutExercise."""
-
-    exercise = ExerciseSerializer(read_only=True)
-    exercise_id = serializers.PrimaryKeyRelatedField(
-        queryset=Exercise.objects.all(), source="exercise", write_only=True
-    )
-
-    class Meta:
-        model = WorkoutExercise
-        fields = [
-            "id",
-            "exercise",
-            "exercise_id",
-            "sets_completed",
-            "reps_completed",
-            "weight_used",
-            "rest_time_taken",
-            "notes",
-            "order",
-        ]
-        read_only_fields = ["id"]
-
-    def __init__(self, *args, **kwargs):
-        """Inicializar con queryset dinámico de ejercicios."""
-        super().__init__(*args, **kwargs)
-        from apps.routines.models import Exercise
-
-        self.fields["exercise_id"].queryset = Exercise.objects.all()
-
-
-class WorkoutExerciseCreateSerializer(serializers.Serializer):
-    """Serializer para crear ejercicios en un entrenamiento."""
-
-    exercise_id = serializers.IntegerField()
-    sets_completed = serializers.IntegerField(min_value=1)
-    reps_completed = serializers.IntegerField(min_value=1)
-    weight_used = serializers.DecimalField(
-        max_digits=6, decimal_places=2, required=False, allow_null=True
-    )
-    rest_time_taken = serializers.IntegerField(required=False, allow_null=True)
-    notes = serializers.CharField(required=False, allow_blank=True, default="")
-    order = serializers.IntegerField(min_value=0, default=0)
-
-
-class WorkoutLogSerializer(serializers.ModelSerializer):
-    """Serializer para WorkoutLog."""
-
-    user = serializers.StringRelatedField(read_only=True)
-    workout_exercises = WorkoutExerciseSerializer(many=True, read_only=True)
-    total_exercises = serializers.IntegerField(read_only=True)
-    routine_name = serializers.CharField(source="routine.name", read_only=True)
+class WorkoutSetSerializer(serializers.ModelSerializer):
+    exercise = ExerciseMiniSerializer(read_only=True)
+    exercise_id = serializers.PrimaryKeyRelatedField(source="exercise", queryset=Exercise.objects.all(), write_only=True)
+    id = serializers.IntegerField(required=False)
 
     class Meta:
-        model = WorkoutLog
-        fields = [
-            "id",
-            "user",
-            "routine",
-            "routine_name",
-            "date",
-            "start_time",
-            "end_time",
-            "duration_minutes",
-            "notes",
-            "feeling",
-            "calories_burned",
-            "workout_exercises",
-            "total_exercises",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = ["id", "user", "created_at", "updated_at"]
+        model = WorkoutSet
+        fields = ["id", "exercise", "exercise_id", "order", "set_number", "reps", "weight", "target_reps", "rest_seconds", "done"]
+
+    def validate_exercise_id(self, exercise):
+        gym = self.context.get("gym")
+        if exercise.gym_id not in (None, getattr(gym, "id", None)):
+            raise serializers.ValidationError("Ejercicio no disponible.")
+        return exercise
 
 
-class WorkoutLogCreateSerializer(serializers.ModelSerializer):
-    """Serializer para crear/actualizar registros de entrenamiento."""
-
-    exercises = WorkoutExerciseCreateSerializer(many=True, required=False)
+class WorkoutSessionListSerializer(serializers.ModelSerializer):
+    member_name = serializers.CharField(source="member.user.get_full_name", read_only=True)
+    member_id = serializers.IntegerField(read_only=True)
+    feeling_display = serializers.CharField(source="get_feeling_display", read_only=True)
+    sets_done = serializers.IntegerField(read_only=True, default=0)
+    exercises_count = serializers.IntegerField(read_only=True, default=0)
+    volume = serializers.FloatField(read_only=True, default=0)
+    is_finished = serializers.BooleanField(read_only=True)
 
     class Meta:
-        model = WorkoutLog
+        model = WorkoutSession
         fields = [
-            "id",
-            "routine",
-            "date",
-            "start_time",
-            "end_time",
-            "duration_minutes",
-            "notes",
-            "feeling",
-            "calories_burned",
-            "exercises",
+            "id", "title", "date", "started_at", "finished_at", "duration_minutes", "feeling", "feeling_display",
+            "notes", "member_id", "member_name", "routine", "routine_day", "sets_done", "exercises_count", "volume",
+            "is_finished",
         ]
-        read_only_fields = ["id"]
 
-    def create(self, validated_data):
-        """Crear registro de entrenamiento con ejercicios."""
-        exercises_data = validated_data.pop("exercises", [])
-        user = self.context["request"].user
-        workout = WorkoutLog.objects.create(user=user, **validated_data)
 
-        for exercise_data in exercises_data:
-            WorkoutExercise.objects.create(workout=workout, **exercise_data)
+class WorkoutSessionSerializer(WorkoutSessionListSerializer):
+    sets = WorkoutSetSerializer(many=True, required=False)
 
-        return workout
+    class Meta(WorkoutSessionListSerializer.Meta):
+        fields = WorkoutSessionListSerializer.Meta.fields + ["sets"]
+        read_only_fields = ["routine", "routine_day", "started_at"]
 
-    def update(self, instance, validated_data):
-        """Actualizar registro de entrenamiento."""
-        exercises_data = validated_data.pop("exercises", None)
+    def _save_sets(self, session, sets):
+        keep = []
+        for data in sets:
+            set_id = data.pop("id", None)
+            obj = session.sets.filter(pk=set_id).first() if set_id else None
+            if obj:
+                for k, v in data.items():
+                    setattr(obj, k, v)
+                obj.save()
+            else:
+                obj = WorkoutSet.objects.create(session=session, **data)
+            keep.append(obj.id)
+        session.sets.exclude(pk__in=keep).delete()
 
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-        instance.save()
+    def create(self, data):
+        sets = data.pop("sets", [])
+        session = WorkoutSession.objects.create(**data)
+        self._save_sets(session, sets)
+        return session
 
-        if exercises_data is not None:
-            instance.workout_exercises.all().delete()
-            for exercise_data in exercises_data:
-                WorkoutExercise.objects.create(workout=instance, **exercise_data)
-
+    def update(self, instance, data):
+        sets = data.pop("sets", None)
+        instance = super().update(instance, data)
+        if sets is not None:
+            self._save_sets(instance, sets)
         return instance
-
-
-class WorkoutLogSummarySerializer(serializers.ModelSerializer):
-    """Serializer resumido para listas de entrenamientos."""
-
-    routine_name = serializers.CharField(source="routine.name", read_only=True)
-    total_exercises = serializers.IntegerField(read_only=True)
-
-    class Meta:
-        model = WorkoutLog
-        fields = [
-            "id",
-            "routine_name",
-            "date",
-            "duration_minutes",
-            "feeling",
-            "total_exercises",
-        ]
