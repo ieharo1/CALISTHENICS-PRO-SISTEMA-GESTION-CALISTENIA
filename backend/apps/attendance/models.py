@@ -10,12 +10,15 @@ class CheckIn(models.Model):
         DESK = "desk", "Recepción"
         APP = "app", "App del socio"
         CLASS = "class", "Clase"
+        QR = "qr", "Código QR"
 
     gym = models.ForeignKey("gyms.Gym", on_delete=models.CASCADE, related_name="checkins")
     member = models.ForeignKey("gyms.GymMember", on_delete=models.CASCADE, related_name="checkins", verbose_name="socio")
+    branch = models.ForeignKey("gyms.Branch", on_delete=models.SET_NULL, null=True, blank=True, related_name="checkins", verbose_name="sede")
     checked_in_at = models.DateTimeField("hora de entrada", default=timezone.now)
     source = models.CharField("origen", max_length=10, choices=Source.choices, default=Source.DESK)
     note = models.CharField("nota", max_length=200, blank=True)
+    forced = models.BooleanField("pasó sin membresía vigente", default=False)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:

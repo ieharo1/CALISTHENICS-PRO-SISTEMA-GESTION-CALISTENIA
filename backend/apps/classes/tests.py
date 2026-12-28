@@ -37,8 +37,14 @@ class ClassTests(GymTestCase):
         self.assertEqual(items[0]["booked"], 1)
         self.assertIsNotNone(items[0]["my_booking"])
 
-    def test_only_managers_create_classes(self):
+    def test_class_permissions_follow_role_settings(self):
         payload = {"name": "Yoga", "weekday": 2, "start_time": "08:00", "capacity": 10}
+        self.assertEqual(self.client_for(self.member).post("/api/v1/classes/", payload, format="json").status_code, 403)
+        self.assertEqual(self.client_for(self.trainer).post("/api/v1/classes/", payload, format="json").status_code, 201)
+        # el dueño le quita al entrenador el permiso de clases
+        self.gym.role_permissions = {"trainer": ["members.view"]}
+        self.gym.save()
+        payload["name"] = "Pilates"
         self.assertEqual(self.client_for(self.trainer).post("/api/v1/classes/", payload, format="json").status_code, 403)
         self.assertEqual(self.client_for(self.admin).post("/api/v1/classes/", payload, format="json").status_code, 201)
 

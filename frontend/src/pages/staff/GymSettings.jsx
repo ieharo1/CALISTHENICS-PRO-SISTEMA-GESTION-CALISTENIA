@@ -4,14 +4,16 @@ import { Building2, Copy, KeyRound, Palette, RefreshCw, Save, ShieldCheck } from
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { hexToRgb } from '../../lib/format'
-import { useSession } from '../../store/session'
-import { Button, Card, CardHeader, Field, Input, PageHeader, PageLoader, Select, Toggle } from '../../components/ui'
+import { useCan, useSession } from '../../store/session'
+import BranchesSettings from './BranchesSettings'
+import PermissionsSettings from './PermissionsSettings'
+import { Button, Card, CardHeader, Field, Input, PageHeader, PageLoader, Select, Tabs, Toggle } from '../../components/ui'
 
 const COLORS = ['#F97316', '#22C55E', '#EAB308', '#EF4444', '#3B82F6', '#A855F7', '#06B6D4', '#EC4899', '#84CC16', '#F43F5E']
 const ZONES = ['America/Guayaquil', 'America/Bogota', 'America/Lima', 'America/Mexico_City', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/Caracas', 'America/La_Paz', 'America/Panama', 'America/New_York', 'Europe/Madrid']
 const CURRENCIES = ['USD', 'COP', 'PEN', 'MXN', 'CLP', 'ARS', 'BOB', 'EUR']
 
-export default function GymSettings() {
+function GeneralSettings() {
   const { data, loading, setData } = useApi('/gym/settings/')
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -49,7 +51,7 @@ export default function GymSettings() {
 
   return (
     <div>
-      <PageHeader title="Ajustes del gimnasio" actions={<Button icon={Save} onClick={save} loading={saving}>Guardar cambios</Button>} />
+      <div className="mb-5 flex justify-end"><Button icon={Save} onClick={save} loading={saving}>Guardar cambios</Button></div>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Datos del gimnasio" icon={Building2} />
@@ -94,6 +96,25 @@ export default function GymSettings() {
           </Card>
         </div>
       </div>
+    </div>
+  )
+}
+
+export default function GymSettings() {
+  const can = useCan()
+  const tabs = [
+    can('settings.manage') && { value: 'general', label: 'Gimnasio' },
+    can('branches.manage') && { value: 'branches', label: 'Sedes' },
+    can('settings.manage') && { value: 'permissions', label: 'Roles y permisos' },
+  ].filter(Boolean)
+  const [tab, setTab] = useState(tabs[0]?.value)
+  return (
+    <div>
+      <PageHeader title="Ajustes" subtitle="Datos del gimnasio, sedes y qué puede hacer cada rol." />
+      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={tabs} />
+      {tab === 'general' && <GeneralSettings />}
+      {tab === 'branches' && <BranchesSettings />}
+      {tab === 'permissions' && <PermissionsSettings />}
     </div>
   )
 }

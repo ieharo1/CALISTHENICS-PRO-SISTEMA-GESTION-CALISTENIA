@@ -19,6 +19,7 @@ class GymClass(TimeStampedModel):
     duration_minutes = models.PositiveSmallIntegerField("duración (min)", default=60)
     capacity = models.PositiveSmallIntegerField("cupos", default=20)
     room = models.CharField("sala", max_length=60, blank=True)
+    branch = models.ForeignKey("gyms.Branch", on_delete=models.SET_NULL, null=True, blank=True, related_name="classes", verbose_name="sede")
     color = models.CharField("color", max_length=7, default="#F97316")
     is_active = models.BooleanField("activa", default=True)
 

@@ -24,6 +24,11 @@ class Plan(TimeStampedModel):
     visits_limit = models.PositiveIntegerField("visitas incluidas", null=True, blank=True, help_text="Vacío = ilimitado")
     includes_classes = models.BooleanField("incluye clases grupales", default=True)
     color = models.CharField("color", max_length=7, default="#F97316")
+    branches = models.ManyToManyField(
+        "gyms.Branch", blank=True, related_name="plans", verbose_name="sedes", help_text="Vacío = vale en todas las sedes"
+    )
+    is_vip = models.BooleanField("plan VIP", default=False)
+    perks = models.TextField("beneficios (uno por línea)", blank=True)
     is_active = models.BooleanField("a la venta", default=True)
     order = models.PositiveSmallIntegerField("orden", default=0)
 
@@ -127,6 +132,7 @@ class Payment(TimeStampedModel):
     method = models.CharField("forma de pago", max_length=10, choices=Method.choices, default=Method.CASH)
     paid_on = models.DateField("fecha de pago", default=timezone.localdate)
     reference = models.CharField("referencia", max_length=80, blank=True)
+    branch = models.ForeignKey("gyms.Branch", on_delete=models.SET_NULL, null=True, blank=True, related_name="payments", verbose_name="sede")
     notes = models.CharField("notas", max_length=200, blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

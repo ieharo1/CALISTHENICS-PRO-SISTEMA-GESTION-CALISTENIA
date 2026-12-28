@@ -6,20 +6,29 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from apps.core.serializers import GymScopedPrimaryKeyField
-from apps.gyms.models import GymMember
+from apps.gyms.models import Branch, GymMember
 
 from .models import Payment, Plan, Subscription
 
 
 class PlanSerializer(serializers.ModelSerializer):
     active_subscriptions = serializers.IntegerField(read_only=True, default=0)
+    branch_ids = GymScopedPrimaryKeyField(source="branches", queryset=Branch.objects.all(), many=True, required=False)
+    branch_names = serializers.SerializerMethodField()
+    perks_list = serializers.SerializerMethodField()
 
     class Meta:
         model = Plan
         fields = [
             "id", "name", "description", "price", "duration_days", "visits_limit", "includes_classes", "color",
-            "is_active", "order", "active_subscriptions",
+            "is_active", "order", "active_subscriptions", "branch_ids", "branch_names", "is_vip", "perks", "perks_list",
         ]
+
+    def get_branch_names(self, obj):
+        return [b.name for b in obj.branches.all()]
+
+    def get_perks_list(self, obj):
+        return [line.strip() for line in obj.perks.splitlines() if line.strip()]
 
     def validate_name(self, value):
         gym = self.context["gym"]
@@ -53,9 +62,11 @@ class PaymentSerializer(serializers.ModelSerializer):
         model = Payment
         fields = [
             "id", "member", "member_id", "subscription", "subscription_id", "plan_name", "amount", "method",
-            "method_display", "paid_on", "reference", "notes", "created_at",
+            "method_display", "paid_on", "reference", "notes", "created_at", "branch_name",
         ]
         read_only_fields = ["subscription", "created_at"]
+
+    branch_name = serializers.CharField(source="branch.name", read_only=True, default=None)
 
     def validate(self, attrs):
         sub = attrs.get("subscription")
@@ -122,7 +133,9 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         data["visits_limit"] = plan.visits_limit
         sub = Subscription.objects.create(**data)
         if payment:
+            request = self.context.get("request")
             Payment.objects.create(
-                gym=sub.gym, member=member, subscription=sub, recorded_by=data.get("created_by"), **payment
+                gym=sub.gym, member=member, subscription=sub, recorded_by=data.get("created_by"),
+                branch=getattr(request, "branch", None) or member.home_branch, **payment
             )
         return sub

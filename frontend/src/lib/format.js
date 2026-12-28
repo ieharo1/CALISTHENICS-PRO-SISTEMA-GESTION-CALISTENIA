@@ -80,7 +80,7 @@ export const MEMBER_STATUS = {
   none: { label: 'Sin membresía', tone: 'gray' },
 }
 
-export const ROLE_LABEL = { owner: 'Dueño', admin: 'Administrador', trainer: 'Entrenador', member: 'Socio' }
+export const ROLE_LABEL = { owner: 'Dueño', admin: 'Administrador', reception: 'Recepción', trainer: 'Entrenador', member: 'Socio' }
 
 export const PAYMENT_STATUS = {
   paid: { label: 'Pagada', tone: 'green' },

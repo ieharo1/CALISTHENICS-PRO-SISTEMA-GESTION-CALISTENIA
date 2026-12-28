@@ -43,6 +43,9 @@ class Gym(TimeStampedModel):
         "pedir membresía vigente para registrar asistencia", default=True
     )
     expiring_notice_days = models.PositiveSmallIntegerField("días de aviso antes de vencer", default=7)
+    role_permissions = models.JSONField(
+        "permisos por rol", default=dict, blank=True, help_text="Rol -> lista de permisos. Vacío: los de fábrica."
+    )
     is_active = models.BooleanField("activo", default=True)
 
     class Meta:
@@ -72,12 +75,37 @@ class Gym(TimeStampedModel):
         return code
 
 
+class Branch(TimeStampedModel):
+    """Sede del gimnasio. Socios, clases, entradas y ventas pueden ser de una sede."""
+
+    gym = models.ForeignKey(Gym, on_delete=models.CASCADE, related_name="branches", verbose_name="gimnasio")
+    name = models.CharField("nombre", max_length=80)
+    address = models.CharField("dirección", max_length=200, blank=True)
+    city = models.CharField("ciudad", max_length=80, blank=True)
+    phone = models.CharField("teléfono", max_length=30, blank=True)
+    opening_hours = models.CharField("horario", max_length=200, blank=True)
+    capacity = models.PositiveSmallIntegerField("aforo", null=True, blank=True)
+    color = models.CharField("color", max_length=7, default="#F97316", validators=[hex_color])
+    is_main = models.BooleanField("sede principal", default=False)
+    is_active = models.BooleanField("activa", default=True)
+
+    class Meta:
+        verbose_name = "sede"
+        verbose_name_plural = "sedes"
+        ordering = ["-is_main", "name"]
+        constraints = [models.UniqueConstraint(fields=["gym", "name"], name="unique_branch_name_per_gym")]
+
+    def __str__(self):
+        return f"{self.name} · {self.gym.name}"
+
+
 class GymMember(TimeStampedModel):
     """Una persona dentro de un gimnasio, con su rol."""
 
     class Role(models.TextChoices):
         OWNER = "owner", "Dueño"
         ADMIN = "admin", "Administrador"
+        RECEPTION = "reception", "Recepción"
         TRAINER = "trainer", "Entrenador"
         MEMBER = "member", "Socio"
 
@@ -87,7 +115,7 @@ class GymMember(TimeStampedModel):
         OTHER = "other", "Otro"
         UNSPECIFIED = "", "Sin especificar"
 
-    STAFF_ROLES = (Role.OWNER, Role.ADMIN, Role.TRAINER)
+    STAFF_ROLES = (Role.OWNER, Role.ADMIN, Role.RECEPTION, Role.TRAINER)
     MANAGER_ROLES = (Role.OWNER, Role.ADMIN)
 
     gym = models.ForeignKey(Gym, on_delete=models.CASCADE, related_name="members", verbose_name="gimnasio")
@@ -106,6 +134,14 @@ class GymMember(TimeStampedModel):
         verbose_name="entrenador asignado",
         limit_choices_to={"role__in": STAFF_ROLES},
     )
+    home_branch = models.ForeignKey(
+        Branch, on_delete=models.SET_NULL, null=True, blank=True, related_name="home_members", verbose_name="sede"
+    )
+    branches = models.ManyToManyField(
+        Branch, blank=True, related_name="staff", verbose_name="sedes donde trabaja",
+        help_text="Solo para el equipo. Vacío: todas las sedes.",
+    )
+    height_cm = models.DecimalField("estatura (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
     joined_on = models.DateField("fecha de ingreso", default=timezone.localdate)
     birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)
     gender = models.CharField("género", max_length=10, choices=Gender.choices, blank=True, default="")
@@ -137,6 +173,13 @@ class GymMember(TimeStampedModel):
     @property
     def is_manager(self):
         return self.role in self.MANAGER_ROLES
+
+    def allowed_branch_ids(self):
+        """Sedes que puede ver esta persona del equipo. ``None`` significa todas."""
+        if not self.is_staff or self.role == self.Role.OWNER:
+            return None
+        ids = list(self.branches.values_list("id", flat=True))
+        return ids or None
 
     def save(self, *args, **kwargs):
         if not self.code:

@@ -1,12 +1,13 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from . import views
+from . import insights, views
 
 app_name = "gyms"
 
 router = SimpleRouter()
 router.register("members", views.MemberViewSet, basename="member")
+router.register("branches", views.BranchViewSet, basename="branch")
 
 urlpatterns = [
     path("settings/", views.GymSettingsView.as_view(), name="settings"),
@@ -15,5 +16,11 @@ urlpatterns = [
     path("dashboard/", views.DashboardView.as_view(), name="dashboard"),
     path("home/", views.MemberHomeView.as_view(), name="home"),
     path("me/", views.MyGymProfileView.as_view(), name="me"),
+    path("me/pass/", insights.MemberPassView.as_view(), name="pass"),
+    path("permissions/", views.RolePermissionsView.as_view(), name="permissions"),
+    path("alerts/", insights.AlertsView.as_view(), name="alerts"),
+    path("reports/", insights.ReportsView.as_view(), name="reports"),
+    path("reports/export/", insights.ReportExportView.as_view(), name="reports_export"),
+    path("audit/", insights.AuditLogView.as_view(), name="audit"),
     path("", include(router.urls)),
 ]

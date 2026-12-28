@@ -18,6 +18,7 @@ api_v1 = [
     path("", include("apps.routines.urls")),
     path("", include("apps.workouts.urls")),
     path("", include("apps.progress.urls")),
+    path("", include("apps.nutrition.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

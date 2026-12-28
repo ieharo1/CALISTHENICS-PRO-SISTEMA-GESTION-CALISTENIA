@@ -24,7 +24,10 @@ DEFAULT_PLANS = [
 def create_gym_with_owner(owner, name, **fields):
     from apps.memberships.models import Plan
 
+    from .models import Branch
+
     gym = Gym.objects.create(name=name, email=fields.pop("email", "") or owner.email, **fields)
+    Branch.objects.create(gym=gym, name="Sede principal", city=gym.city, color=gym.brand_color, is_main=True)
     GymMember.objects.create(gym=gym, user=owner, role=GymMember.Role.OWNER)
     for order, plan in enumerate(DEFAULT_PLANS):
         Plan.objects.create(gym=gym, order=order, **plan)

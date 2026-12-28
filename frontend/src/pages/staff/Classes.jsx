@@ -4,7 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Pencil, Plus, U
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { cx, parseDate, shortDate, WEEKDAYS } from '../../lib/format'
-import { useRole } from '../../store/session'
+import { useBranch, useCan } from '../../store/session'
 import { Avatar, Badge, Button, Empty, Field, Input, Modal, PageHeader, Select, Textarea, Toggle } from '../../components/ui'
 
 const COLORS = ['#F97316', '#22C55E', '#A855F7', '#06B6D4', '#EAB308', '#EF4444', '#3B82F6', '#EC4899']
@@ -16,18 +16,19 @@ function addDays(iso, n) {
 }
 
 function ClassForm({ klass, onClose, onSaved }) {
+  const { branch: currentBranch, branches } = useBranch()
   const { data: staff } = useApi('/gym/members/', { team: 1, page_size: 100 })
   const [form, setForm] = useState(
     klass
-      ? { ...klass, trainer_id: klass.trainer?.id || '', start_time: klass.start_time.slice(0, 5) }
-      : { name: '', description: '', weekday: 0, start_time: '18:00', duration_minutes: 60, capacity: 20, room: '', color: COLORS[0], trainer_id: '', is_active: true },
+      ? { ...klass, trainer_id: klass.trainer?.id || '', start_time: klass.start_time.slice(0, 5), branch_id: klass.branch_id || '' }
+      : { name: '', description: '', weekday: 0, start_time: '18:00', duration_minutes: 60, capacity: 20, room: '', color: COLORS[0], trainer_id: '', is_active: true, branch_id: currentBranch?.id || '' },
   )
   const [saving, setSaving] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
   const submit = async () => {
     setSaving(true)
     try {
-      const body = { ...form, trainer_id: form.trainer_id || null }
+      const body = { ...form, trainer_id: form.trainer_id || null, branch_id: form.branch_id || null }
       if (klass) await api.patch(`/classes/${klass.id}/`, body)
       else await api.post('/classes/', body)
       toast.success('Clase guardada')
@@ -49,6 +50,14 @@ function ClassForm({ klass, onClose, onSaved }) {
           <Field label="Duración (min)"><Input type="number" min="15" value={form.duration_minutes} onChange={set('duration_minutes')} /></Field>
           <Field label="Cupos"><Input type="number" min="1" value={form.capacity} onChange={set('capacity')} /></Field>
           <Field label="Sala"><Input value={form.room} onChange={set('room')} /></Field>
+          {branches.length > 1 && (
+            <Field label="Sede">
+              <Select value={form.branch_id} onChange={set('branch_id')}>
+                <option value="">Todas las sedes</option>
+                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </Select>
+            </Field>
+          )}
           <Field label="Entrenador">
             <Select value={form.trainer_id} onChange={set('trainer_id')}>
               <option value="">Sin asignar</option>
@@ -96,7 +105,9 @@ function Roster({ item, onClose, onEdit, canEdit }) {
 }
 
 export default function Classes() {
-  const { isManager } = useRole()
+  const can = useCan()
+  const isManager = can('classes.manage')
+  const { branch } = useBranch()
   const [start, setStart] = useState(null)
   const { data, reload } = useApi('/classes/week/', start ? { start } : undefined)
   const [editing, setEditing] = useState(null)
@@ -125,10 +136,10 @@ export default function Classes() {
               </div>
               <div className="space-y-2">
                 {d.classes.map((c) => (
-                  <button key={c.id} onClick={() => setRoster(c)} className="w-full rounded-xl border border-ink-800 bg-ink-850 p-2.5 text-left transition hover:border-ink-600" style={{ borderLeft: `3px solid ${c.color}` }}>
+                  <button key={c.id} onClick={() => setRoster(c)} className="w-full rounded-xl bg-white/[0.035] p-2.5 text-left ring-1 ring-white/[0.05] transition hover:bg-white/[0.06]" style={{ borderLeft: `3px solid ${c.color}` }}>
                     <p className="text-sm font-semibold text-white">{c.name}</p>
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-400"><Clock className="h-3 w-3" />{c.start_time.slice(0, 5)} · {c.duration_minutes} min</p>
-                    {c.room && <p className="flex items-center gap-1 text-xs text-ink-500"><MapPin className="h-3 w-3" />{c.room}</p>}
+                    {(c.room || (c.branch_name && !branch)) && <p className="flex items-center gap-1 truncate text-xs text-ink-500"><MapPin className="h-3 w-3 shrink-0" />{[c.branch_name && !branch ? c.branch_name : null, c.room].filter(Boolean).join(' · ')}</p>}
                     <div className="mt-2 flex items-center justify-between text-xs">
                       <span className="truncate text-ink-400">{c.trainer?.name || '—'}</span>
                       <span className={cx('font-semibold', c.booked >= c.capacity ? 'text-red-300' : 'text-white')}>{c.booked}/{c.capacity}</span>

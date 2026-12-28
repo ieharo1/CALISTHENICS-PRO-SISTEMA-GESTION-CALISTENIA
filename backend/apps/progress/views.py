@@ -21,7 +21,7 @@ class MeasurementViewSet(GymModelViewSet):
     ordering_fields = ["date"]
 
     def get_base_queryset(self):
-        qs = BodyMeasurement.objects.all()
+        qs = BodyMeasurement.objects.select_related("member")
         if not self.is_staff_role:
             qs = qs.filter(member=self.membership)
         return qs

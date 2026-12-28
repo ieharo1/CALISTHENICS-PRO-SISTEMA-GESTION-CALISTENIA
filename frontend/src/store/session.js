@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export const STAFF_ROLES = ['owner', 'admin', 'trainer']
+export const STAFF_ROLES = ['owner', 'admin', 'reception', 'trainer']
 export const MANAGER_ROLES = ['owner', 'admin']
 
 export const useSession = create(
@@ -12,6 +12,7 @@ export const useSession = create(
       access: null,
       refresh: null,
       activeGymId: null,
+      activeBranchId: null,
 
       setSession: ({ user, memberships, tokens }) => {
         const current = get().activeGymId
@@ -27,8 +28,9 @@ export const useSession = create(
       setTokens: (access, refresh) => set({ access, refresh: refresh ?? get().refresh }),
       setUser: (user) => set({ user }),
       setMemberships: (memberships) => set({ memberships }),
-      switchGym: (gymId) => set({ activeGymId: gymId }),
-      logout: () => set({ user: null, memberships: [], access: null, refresh: null, activeGymId: null }),
+      switchGym: (gymId) => set({ activeGymId: gymId, activeBranchId: null }),
+      switchBranch: (branchId) => set({ activeBranchId: branchId }),
+      logout: () => set({ user: null, memberships: [], access: null, refresh: null, activeGymId: null, activeBranchId: null }),
     }),
     { name: 'calipro-session' },
   ),
@@ -52,6 +54,23 @@ export function useRole() {
   }
 }
 
+/** Permisos del rol en el gimnasio activo: ``can('members.edit')``. */
+export function useCan() {
+  const m = useMembership()
+  const perms = m?.permissions
+  return (key) => (perms ? perms.includes(key) : ['owner', 'admin'].includes(m?.role))
+}
+
+/** Sede elegida (para el equipo). ``null`` significa todas las sedes que puede ver. */
+export function useBranch() {
+  const m = useMembership()
+  const activeBranchId = useSession((s) => s.activeBranchId)
+  const branches = m?.branches || []
+  const branch = branches.find((b) => b.id === activeBranchId) || null
+  return { branch, branches, multi: branches.length > 1 }
+}
+
 export function homePathFor(role) {
+  if (role === 'reception') return '/recepcion'
   return STAFF_ROLES.includes(role) ? '/panel' : '/inicio'
 }

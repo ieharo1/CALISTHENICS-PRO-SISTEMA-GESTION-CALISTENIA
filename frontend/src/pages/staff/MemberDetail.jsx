@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
+import NutritionTab from '../../components/NutritionPlanEditor'
 import { date, FEELINGS, kg, MEMBER_STATUS, money, PAY_METHODS, PAYMENT_STATUS, shortDate, signed, timeAgo } from '../../lib/format'
 import { useMembership, useRole } from '../../store/session'
 import { Avatar, Badge, Button, Card, CardHeader, ConfirmModal, Empty, Modal, PageLoader, Progress, Select, Stat, Tabs, Field, Input } from '../../components/ui'
@@ -268,7 +269,13 @@ export default function MemberDetail() {
   const navigate = useNavigate()
   const { isManager } = useRole()
   const currency = useMembership()?.gym.currency
-  const { data: member, loading, reload } = useApi(`/gym/members/${id}/`)
+  const { data: member, loading, reload: reloadMember } = useApi(`/gym/members/${id}/`)
+  const [rev, setRev] = useState(0)
+  // al cambiar algo del socio también se recargan las pestañas de abajo
+  const reload = () => {
+    reloadMember()
+    setRev((r) => r + 1)
+  }
   const [tab, setTab] = useState('summary')
   const [editing, setEditing] = useState(false)
   const [invite, setInvite] = useState(null)
@@ -344,6 +351,7 @@ export default function MemberDetail() {
               ['Contacto de emergencia', [member.emergency_contact, member.emergency_phone].filter(Boolean).join(' · ')],
               ['Nacimiento', member.birth_date && date(member.birth_date)], ['Documento', member.id_number],
               ['Entrenos por semana', member.weekly_goal], ['Notas internas', member.notes],
+              ['Sede', member.home_branch?.name], ['Estatura e IMC', member.height_cm ? `${member.height_cm} cm${member.bmi ? `, IMC ${member.bmi.value} (${member.bmi.category.label.toLowerCase()})` : ''}` : null],
             ].map(([k, v]) => (
               <div key={k}><dt className="text-xs text-ink-500">{k}</dt><dd className="text-ink-200">{v || '—'}</dd></div>
             ))}
@@ -352,10 +360,11 @@ export default function MemberDetail() {
         </Card>
       </div>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'summary', label: 'Membresías y visitas' }, { value: 'training', label: 'Entrenamiento' }, { value: 'body', label: 'Evaluaciones' }]} />
-      {tab === 'summary' && <SummaryTab member={member} currency={currency} />}
-      {tab === 'training' && <TrainingTab member={member} />}
-      {tab === 'body' && <BodyTab member={member} />}
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'summary', label: 'Membresías y visitas' }, { value: 'training', label: 'Entrenamiento' }, { value: 'body', label: 'Evaluaciones' }, { value: 'nutrition', label: 'Nutrición e IMC' }]} />
+      {tab === 'summary' && <SummaryTab key={rev} member={member} currency={currency} />}
+      {tab === 'training' && <TrainingTab key={rev} member={member} />}
+      {tab === 'body' && <BodyTab key={rev} member={member} />}
+      {tab === 'nutrition' && <NutritionTab key={rev} member={member} />}
 
       {editing && <MemberForm open member={member} team={member.role !== 'member'} onClose={() => setEditing(false)} onSaved={reload} />}
       <InviteLink data={invite} onClose={() => setInvite(null)} />

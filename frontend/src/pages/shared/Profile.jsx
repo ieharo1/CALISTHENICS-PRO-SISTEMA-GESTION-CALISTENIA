@@ -20,13 +20,13 @@ export default function Profile() {
   const [pwd, setPwd] = useState({ old_password: '', new_password: '' })
   const { data: me } = useApi(isMember ? '/gym/me/' : null)
   const [goals, setGoals] = useState(null)
-  const g = goals || (me && { goals: me.goals, weight_goal_kg: me.weight_goal_kg || '', weekly_goal: me.weekly_goal, emergency_contact: me.emergency_contact, emergency_phone: me.emergency_phone })
+  const g = goals || (me && { goals: me.goals, weight_goal_kg: me.weight_goal_kg || '', height_cm: me.height_cm || '', birth_date: me.birth_date || '', gender: me.gender || '', weekly_goal: me.weekly_goal, emergency_contact: me.emergency_contact, emergency_phone: me.emergency_phone })
 
   const saveProfile = async () => {
     try {
       const { data } = await api.patch('/auth/me/', form)
       setUser(data)
-      if (isMember && g) await api.patch('/gym/me/', { ...g, weight_goal_kg: g.weight_goal_kg || null })
+      if (isMember && g) await api.patch('/gym/me/', { ...g, weight_goal_kg: g.weight_goal_kg || null, height_cm: g.height_cm || null, birth_date: g.birth_date || null })
       toast.success('Perfil actualizado')
     } catch (e) {
       toast.error(errorMessage(e))
@@ -71,6 +71,13 @@ export default function Profile() {
             <div className="mt-5 grid gap-4 border-t border-ink-800 pt-5 sm:grid-cols-2">
               <p className="flex items-center gap-2 font-semibold text-white sm:col-span-2"><Target className="h-4 w-4 text-brand" />Mis metas</p>
               <Field label="Meta de peso (kg)"><Input type="number" step="0.1" value={g.weight_goal_kg} onChange={(e) => setGoals({ ...g, weight_goal_kg: e.target.value })} /></Field>
+              <Field label="Estatura (cm)"><Input type="number" step="0.5" value={g.height_cm} onChange={(e) => setGoals({ ...g, height_cm: e.target.value })} /></Field>
+              <Field label="Fecha de nacimiento"><Input type="date" value={g.birth_date} onChange={(e) => setGoals({ ...g, birth_date: e.target.value })} /></Field>
+              <Field label="Sexo" hint="Para calcular tus calorías.">
+                <select className="input" value={g.gender} onChange={(e) => setGoals({ ...g, gender: e.target.value })}>
+                  <option value="">Sin especificar</option><option value="female">Femenino</option><option value="male">Masculino</option><option value="other">Otro</option>
+                </select>
+              </Field>
               <Field label="Entrenos por semana"><Input type="number" min="1" max="7" value={g.weekly_goal} onChange={(e) => setGoals({ ...g, weekly_goal: e.target.value })} /></Field>
               <Field label="Objetivo" className="sm:col-span-2"><Textarea rows={2} value={g.goals} onChange={(e) => setGoals({ ...g, goals: e.target.value })} /></Field>
               <Field label="Contacto de emergencia"><Input value={g.emergency_contact} onChange={(e) => setGoals({ ...g, emergency_contact: e.target.value })} /></Field>
