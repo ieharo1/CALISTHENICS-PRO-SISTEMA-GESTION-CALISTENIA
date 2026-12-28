@@ -8,6 +8,10 @@ from django.utils import timezone
 from .models import RoutineAssignment
 
 
+def exercise_images(exercise):
+    return ["/ejercicios/" + n for n in (exercise.media or []) if isinstance(n, str)]
+
+
 def active_assignment(member, today=None):
     today = today or timezone.localdate()
     return (
@@ -32,6 +36,16 @@ def day_summary(day):
         "sets": sum(i.sets for i in items),
         "muscles": sorted({i.exercise.get_muscle_group_display() for i in items}),
         "estimated_minutes": round(sum(i.sets * (45 + i.rest_seconds) for i in items) / 60),
+        "items": [
+            {
+                "name": i.exercise.name,
+                "sets": i.sets,
+                "reps": f"{i.reps_min}-{i.reps_max}" if i.reps_max and i.reps_max != i.reps_min else str(i.reps_min),
+                "is_timed": i.exercise.is_timed,
+                "images": exercise_images(i.exercise),
+            }
+            for i in items
+        ],
     }
 
 

@@ -30,7 +30,7 @@ export default function Body() {
         {list?.results.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-ink-500"><tr><th className="pb-2 font-medium">Fecha</th><th className="pb-2 font-medium">Peso</th><th className="pb-2 font-medium">Grasa</th><th className="pb-2 font-medium">Cintura</th><th className="hidden pb-2 font-medium sm:table-cell">Notas</th></tr></thead>
+              <thead className="text-left text-xs font-medium text-ink-500"><tr><th className="pb-2 font-medium">Fecha</th><th className="pb-2 font-medium">Peso</th><th className="pb-2 font-medium">Grasa</th><th className="pb-2 font-medium">Cintura</th><th className="hidden pb-2 font-medium sm:table-cell">Notas</th></tr></thead>
               <tbody>
                 {list.results.map((m) => (
                   <tr key={m.id} className="table-row"><td className="py-2.5 text-ink-300">{date(m.date)}</td><td className="py-2.5 font-semibold text-white">{m.weight_kg ? kg(m.weight_kg) : '—'}</td><td className="py-2.5 text-ink-300">{m.body_fat_pct ? `${m.body_fat_pct}%` : '—'}</td><td className="py-2.5 text-ink-300">{m.waist_cm ? `${m.waist_cm} cm` : '—'}</td><td className="hidden py-2.5 text-ink-500 sm:table-cell">{m.notes}</td></tr>

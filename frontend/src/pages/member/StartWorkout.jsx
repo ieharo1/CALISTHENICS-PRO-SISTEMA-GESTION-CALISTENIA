@@ -38,7 +38,7 @@ export default function StartWorkout() {
           <Card key={d.id} className={cx('flex flex-col', d.id === todayId && 'border-brand/60 shadow-glow')}>
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-ink-500">{d.weekday !== null ? WEEKDAYS[d.weekday] : 'Sin día fijo'}</p>
+                <p className="text-sm font-semibold text-ink-400">{d.weekday !== null ? WEEKDAYS[d.weekday] : 'Sin día fijo'}</p>
                 <h3 className="font-display text-xl font-semibold text-white">{d.name}</h3>
               </div>
               {d.id === todayId && <Badge tone="brand">Hoy</Badge>}

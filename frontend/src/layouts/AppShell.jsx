@@ -58,13 +58,14 @@ function NavItem({ item, onClick }) {
       onClick={onClick}
       className={({ isActive }) =>
         cx(
-          'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-          isActive ? 'bg-brand/15 text-white' : 'text-ink-400 hover:bg-ink-800/70 hover:text-white',
+          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition',
+          isActive ? 'bg-white/[0.06] text-white' : 'text-ink-400 hover:bg-white/[0.035] hover:text-white',
         )
       }
     >
       {({ isActive }) => (
         <>
+          {isActive && <span className="absolute -left-4 top-2 bottom-2 w-1 rounded-r-full bg-brand" />}
           <Icon className={cx('h-[18px] w-[18px]', isActive ? 'text-brand' : 'text-ink-500 group-hover:text-ink-300')} />
           {item.label}
         </>
@@ -84,9 +85,9 @@ function GymSwitcher() {
     <div className="relative">
       <button
         onClick={() => memberships.length > 1 && setOpen((v) => !v)}
-        className="flex w-full items-center gap-3 rounded-xl border border-ink-800 bg-ink-850 px-3 py-2.5 text-left transition hover:border-ink-700"
+        className="flex w-full items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5 text-left ring-1 ring-white/[0.06] transition hover:bg-white/[0.07]"
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold text-white" style={{ background: current.gym.brand_color }}>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] font-display text-lg font-bold text-white" style={{ background: current.gym.brand_color }}>
           {current.gym.name.slice(0, 1)}
         </span>
         <span className="min-w-0 flex-1">
@@ -96,7 +97,7 @@ function GymSwitcher() {
         {memberships.length > 1 && <ChevronDown className="h-4 w-4 text-ink-500" />}
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-ink-700 bg-ink-900 p-1 shadow-2xl">
+        <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-white/[0.08] bg-ink-850 p-1 shadow-2xl">
           {memberships.map((m) => (
             <button
               key={m.gym.id}
@@ -141,14 +142,14 @@ function Sidebar({ onNavigate }) {
       <Logo className="px-1 pt-1" sub="Software para gimnasios" />
       <GymSwitcher />
       {!isStaff && (
-        <NavLink to="/entrenar" onClick={onNavigate} className="flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-white shadow-glow transition hover:brightness-110">
-          <Plus className="h-4 w-4" /> Empezar entreno
+        <NavLink to="/entrenar" onClick={onNavigate} className="flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-bold text-white shadow-glow transition hover:brightness-110">
+          <Plus className="h-4 w-4" strokeWidth={2.5} /> Empezar entreno
         </NavLink>
       )}
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
         {items.map((item, i) =>
           item.section ? (
-            <p key={i} className="mt-3 px-3 pb-1 text-[11px] font-semibold uppercase tracking-[.14em] text-ink-500 first:mt-0">
+            <p key={i} className="mt-4 px-3 pb-1 text-xs font-medium text-ink-500 first:mt-0">
               {item.section}
             </p>
           ) : (
@@ -156,7 +157,7 @@ function Sidebar({ onNavigate }) {
           ),
         )}
       </nav>
-      <div className="flex items-center gap-3 rounded-xl border border-ink-800 bg-ink-850 p-2.5">
+      <div className="flex items-center gap-3 border-t border-white/[0.06] px-1 pt-4">
         <NavLink to="/perfil" onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={user?.full_name} initials={user?.initials} size="sm" />
           <span className="min-w-0">
@@ -164,7 +165,7 @@ function Sidebar({ onNavigate }) {
             <span className="block truncate text-xs text-ink-500">{user?.email}</span>
           </span>
         </NavLink>
-        <button onClick={onLogout} aria-label="Cerrar sesión" title="Cerrar sesión" className="rounded-lg p-2 text-ink-500 hover:bg-ink-800 hover:text-white">
+        <button onClick={onLogout} aria-label="Cerrar sesión" title="Cerrar sesión" className="rounded-lg p-2 text-ink-500 hover:bg-white/[0.06] hover:text-white">
           <LogOut className="h-4 w-4" />
         </button>
       </div>
@@ -182,21 +183,21 @@ export default function AppShell() {
 
   return (
     <div className="min-h-screen bg-ink-950">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-ink-800 bg-ink-900/60 backdrop-blur lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-white/[0.05] bg-ink-900 lg:block">
         <Sidebar />
       </aside>
 
       {/* barra superior en móvil */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-ink-800 bg-ink-950/85 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.05] bg-ink-950/85 px-4 py-2.5 backdrop-blur-md lg:hidden">
         <Logo />
-        <button onClick={() => setDrawer(true)} aria-label="Abrir menú" className="rounded-xl p-2 text-ink-300 hover:bg-ink-800">
+        <button onClick={() => setDrawer(true)} aria-label="Abrir menú" className="rounded-xl p-2 text-ink-300 hover:bg-white/[0.06]">
           <Menu className="h-5 w-5" />
         </button>
       </header>
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/70" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-0 left-0 w-[284px] border-r border-ink-800 bg-ink-900">
+          <div className="absolute inset-y-0 left-0 w-[284px] border-r border-white/[0.06] bg-ink-900">
             <button onClick={() => setDrawer(false)} aria-label="Cerrar menú" className="absolute right-3 top-4 rounded-lg p-2 text-ink-400">
               <X className="h-5 w-5" />
             </button>
@@ -205,7 +206,7 @@ export default function AppShell() {
         </div>
       )}
 
-      <main className={cx('lg:pl-[264px]', !isStaff && 'pb-24 lg:pb-0')}>
+      <main className={cx('lg:pl-[264px]', !isStaff && 'pb-28 lg:pb-0')}>
         <div className="glow-brand pointer-events-none fixed inset-x-0 top-0 h-80 lg:left-[264px]" />
         <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
@@ -213,23 +214,24 @@ export default function AppShell() {
       </main>
 
       {!isStaff && (
-        <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 px-2 pt-2 backdrop-blur lg:hidden">
-          <div className="mx-auto flex max-w-md items-end justify-between">
+        <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 px-3 lg:hidden">
+          <div className="mx-auto flex max-w-md items-center justify-between rounded-[22px] border border-white/[0.08] bg-ink-850/90 px-2 py-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,.8)] backdrop-blur-xl">
             {MOBILE_MEMBER.map((item) => {
               const Icon = item.icon
               if (item.center)
                 return (
-                  <NavLink key={item.to} to={item.to} className="-mt-7 flex flex-col items-center gap-1 text-[11px] font-medium text-ink-300">
-                    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-glow">
-                      <Icon className="h-6 w-6" />
-                    </span>
-                    {item.label}
+                  <NavLink key={item.to} to={item.to} aria-label={item.label} className="grid h-12 w-14 place-items-center rounded-2xl bg-brand text-white shadow-glow">
+                    <Icon className="h-6 w-6" />
                   </NavLink>
                 )
               return (
-                <NavLink key={item.to} to={item.to} className={({ isActive }) => cx('flex w-16 flex-col items-center gap-1 py-1 text-[11px] font-medium', isActive ? 'text-brand' : 'text-ink-500')}>
-                  <Icon className="h-5 w-5" />
-                  {item.label}
+                <NavLink key={item.to} to={item.to} className={({ isActive }) => cx('flex w-16 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition', isActive ? 'text-white' : 'text-ink-500')}>
+                  {({ isActive }) => (
+                    <>
+                      <Icon className={cx('h-[22px] w-[22px]', isActive && 'text-brand')} strokeWidth={isActive ? 2.4 : 2} />
+                      {item.label}
+                    </>
+                  )}
                 </NavLink>
               )
             })}

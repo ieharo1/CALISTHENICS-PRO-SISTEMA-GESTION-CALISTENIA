@@ -2,16 +2,17 @@ import { useEffect, useRef } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { cx, parseDate, shortDate } from '../lib/format'
 
-const AXIS = { stroke: '#52525b', fontSize: 11, tickLine: false, axisLine: false }
+const AXIS = { stroke: '#6E798E', fontSize: 11, tickLine: false, axisLine: false }
+const GRID = '#232a36'
 const compact = (v) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('es-EC', { maximumFractionDigits: 1 })}k` : Number(v).toLocaleString('es-EC', { maximumFractionDigits: 1 }))
 
 function TooltipBox({ active, payload, label, formatter, labelFormatter }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/95 px-3 py-2 text-xs shadow-xl">
+    <div className="rounded-xl border border-white/10 bg-ink-850 px-3 py-2 text-xs shadow-xl">
       <p className="mb-1 text-ink-400">{labelFormatter ? labelFormatter(label) : label}</p>
       {payload.map((p) => (
-        <p key={p.dataKey} className="font-semibold text-white">
+        <p key={p.dataKey} className="num text-lg leading-tight text-white">
           {formatter ? formatter(p.value, p.name) : p.value}
         </p>
       ))}
@@ -26,16 +27,16 @@ export function TrendChart({ data, x = 'date', y, height = 200, goal, formatter,
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="rgb(var(--brand))" stopOpacity={0.4} />
+            <stop offset="0%" stopColor="rgb(var(--brand))" stopOpacity={0.32} />
             <stop offset="100%" stopColor="rgb(var(--brand))" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid stroke="#27272a" strokeDasharray="3 6" vertical={false} />
+        <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey={x} tickFormatter={xFormatter} minTickGap={24} {...AXIS} />
         <YAxis domain={domain || ['auto', 'auto']} width={44} tickFormatter={compact} {...AXIS} />
-        <Tooltip content={<TooltipBox formatter={formatter} labelFormatter={xFormatter} />} cursor={{ stroke: '#3f3f46' }} />
-        {goal != null && <ReferenceLine y={goal} stroke="#eab308" strokeDasharray="5 5" label={{ value: 'Meta', fill: '#eab308', fontSize: 11, position: 'insideTopRight' }} />}
-        <Area type="monotone" dataKey={y} stroke="rgb(var(--brand))" strokeWidth={2.5} fill={`url(#${id})`} dot={false} activeDot={{ r: 4 }} />
+        <Tooltip content={<TooltipBox formatter={formatter} labelFormatter={xFormatter} />} cursor={{ stroke: '#3C4557' }} />
+        {goal != null && <ReferenceLine y={goal} stroke="#CBD2DD" strokeOpacity={0.5} strokeDasharray="4 4" label={{ value: 'Meta', fill: '#CBD2DD', fontSize: 11, position: 'insideTopRight' }} />}
+        <Area type="monotone" dataKey={y} stroke="rgb(var(--brand))" strokeWidth={2.5} fill={`url(#${id})`} dot={false} activeDot={{ r: 5, stroke: '#0F131A', strokeWidth: 2 }} />
       </AreaChart>
     </ResponsiveContainer>
   )
@@ -45,13 +46,13 @@ export function BarsChart({ data, x, y, height = 200, formatter, xFormatter, col
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-        <CartesianGrid stroke="#27272a" strokeDasharray="3 6" vertical={false} />
+        <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey={x} tickFormatter={xFormatter} minTickGap={8} {...AXIS} />
         <YAxis width={44} allowDecimals={false} tickFormatter={compact} {...AXIS} />
         <Tooltip content={<TooltipBox formatter={formatter} labelFormatter={xFormatter} />} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
-        <Bar dataKey={y} radius={[6, 6, 2, 2]} maxBarSize={36}>
+        <Bar dataKey={y} radius={[8, 8, 3, 3]} maxBarSize={34}>
           {data.map((_, i) => (
-            <Cell key={i} fill={color} fillOpacity={highlightLast && i !== data.length - 1 ? 0.45 : 1} />
+            <Cell key={i} fill={color} fillOpacity={highlightLast && i !== data.length - 1 ? 0.38 : 1} />
           ))}
         </Bar>
       </BarChart>
@@ -89,7 +90,7 @@ export function Heatmap({ days, valueKey = 'count', className }) {
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
   const max = Math.max(1, ...days.map((d) => d[valueKey]))
   const level = (v) => (v <= 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)))
-  const shades = ['bg-ink-800', 'bg-brand/30', 'bg-brand/55', 'bg-brand/80', 'bg-brand']
+  const shades = ['bg-white/[0.06]', 'bg-brand/30', 'bg-brand/55', 'bg-brand/80', 'bg-brand']
   const months = []
   weeks.forEach((w, i) => {
     const d = w.find(Boolean)
@@ -100,9 +101,9 @@ export function Heatmap({ days, valueKey = 'count', className }) {
   return (
     <div ref={box} className={cx('overflow-x-auto', className)}>
       <div className="inline-flex flex-col gap-1">
-        <div className="relative h-4 text-[10px] text-ink-500">
+        <div className="relative h-4 text-[11px] text-ink-500">
           {months.map((m) => (
-            <span key={m.i} className="absolute" style={{ left: m.i * 14 }}>
+            <span key={m.i} className="absolute" style={{ left: m.i * 16 }}>
               {m.label}
             </span>
           ))}
@@ -116,7 +117,7 @@ export function Heatmap({ days, valueKey = 'count', className }) {
                   <div
                     key={j}
                     title={d ? `${shortDate(d.date)}: ${d[valueKey]} entreno${d[valueKey] === 1 ? '' : 's'}` : ''}
-                    className={cx('h-[11px] w-[11px] rounded-[3px]', d ? shades[level(d[valueKey])] : 'bg-transparent')}
+                    className={cx('h-[13px] w-[13px] rounded-[4px]', d ? shades[level(d[valueKey])] : 'bg-transparent')}
                   />
                 )
               })}

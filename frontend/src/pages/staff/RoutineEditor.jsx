@@ -6,7 +6,7 @@ import api, { errorMessage } from '../../lib/api'
 import { GOALS, LEVELS, WEEKDAYS } from '../../lib/format'
 import { Button, Card, Field, IconButton, Input, PageHeader, PageLoader, Select, Textarea } from '../../components/ui'
 import ExercisePicker from '../../components/ExercisePicker'
-import ExerciseFigure from '../../components/ExerciseFigure'
+import ExerciseMedia from '../../components/ExerciseMedia'
 
 const newDay = (i) => ({ key: crypto.randomUUID?.() || String(Math.random()), name: `Día ${i + 1}`, weekday: '', notes: '', exercises: [] })
 
@@ -89,10 +89,10 @@ export default function RoutineEditor() {
             </div>
             <div className="space-y-2">
               {day.exercises.map((item, ei) => (
-                <div key={ei} className="flex flex-col gap-3 rounded-xl border border-ink-800 bg-ink-850 p-3 lg:flex-row lg:items-center">
+                <div key={ei} className="flex flex-col gap-3 rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/[0.05] lg:flex-row lg:items-center">
                   <div className="flex flex-1 items-center gap-3">
                     <GripVertical className="h-4 w-4 text-ink-600" />
-                    <span className="h-12 w-14 shrink-0 rounded-lg bg-ink-900"><ExerciseFigure pattern={item.exercise.pattern} equipment={item.exercise.equipment} paused className="h-full w-full" /></span>
+                    <ExerciseMedia exercise={item.exercise} animate={false} compact className="h-14 w-14 shrink-0" rounded="rounded-xl" />
                     <div className="min-w-0">
                       <p className="truncate font-medium text-white">{item.exercise.name}</p>
                       <p className="text-xs text-ink-500">{item.exercise.muscle_group_display}{item.exercise.is_timed && ' · en segundos'}</p>

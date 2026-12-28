@@ -8,43 +8,57 @@
 }
 
 html, body, #root { min-height: 100%; }
-body { font-feature-settings: 'cv11', 'ss01'; }
+body { font-feature-settings: 'tnum' 0; letter-spacing: 0.005em; }
 
-* { scrollbar-width: thin; scrollbar-color: #2a2a31 transparent; }
+* { scrollbar-width: thin; scrollbar-color: #2d3544 transparent; }
+
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
 
 @layer components {
-  .card { @apply rounded-2xl border border-ink-800 bg-ink-900/80 backdrop-blur-sm; }
-  .card-pad { @apply p-5; }
-  .label { @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-400; }
+  .card { @apply rounded-card border border-white/[0.06] bg-ink-900 shadow-lift; }
+  .card-pad { @apply p-5 sm:p-6; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-ink-300; }
   .input {
     @apply w-full rounded-xl border border-ink-700 bg-ink-850 px-3.5 py-2.5 text-sm text-ink-100 placeholder:text-ink-500
-           outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:opacity-60;
+           outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/25 disabled:opacity-60;
   }
-  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
-  .kpi { @apply font-display text-3xl font-semibold tracking-tight text-white; }
-  .table-row { @apply border-b border-ink-800/80 last:border-0 hover:bg-ink-850/70 transition-colors; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .kpi { @apply font-display text-[40px] font-semibold leading-none tracking-tight text-white tabular-nums; }
+  .num { @apply font-display font-semibold tabular-nums tracking-tight; }
+  .table-row { @apply border-b border-white/[0.05] last:border-0 transition-colors hover:bg-white/[0.025]; }
   .link { @apply text-brand hover:underline underline-offset-4; }
+  .muted { @apply text-ink-400; }
 }
 
-.bg-grid {
-  background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
+/* Textura de líneas diagonales, como la goma del piso del gimnasio */
+.bg-tread {
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 9px);
 }
 
-.glow-brand { background: radial-gradient(600px circle at 20% 0%, rgb(var(--brand) / 0.18), transparent 60%); }
+.hero-brand {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 0.18), transparent 55%),
+    linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--brand) / 0.82) 55%, rgb(var(--brand) / 0.6) 100%);
+}
+
+.glow-brand { background: radial-gradient(700px circle at 15% -10%, rgb(var(--brand) / 0.13), transparent 60%); }
 
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.75rem); }
 
-/* Animaciones de las figuras de ejercicios */
-@keyframes fig-push { 0%,100% { transform: translateY(0) } 50% { transform: translateY(9px) } }
-@keyframes fig-pull { 0%,100% { transform: translateY(14px) } 50% { transform: translateY(0) } }
-@keyframes fig-squat { 0%,100% { transform: translateY(0) scaleY(1) } 50% { transform: translateY(12px) scaleY(.86) } }
-@keyframes fig-hinge { 0%,100% { transform: rotate(0) } 50% { transform: rotate(38deg) } }
-@keyframes fig-core { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-28deg) } }
-@keyframes fig-hold { 0%,100% { opacity: 1 } 50% { opacity: .75 } }
-@keyframes fig-cardio { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
-@keyframes fig-pulse { 0%,100% { opacity: .35 } 50% { opacity: .9 } }
-.fig-anim { animation-duration: 2.2s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-box: fill-box; }
-.paused .fig-anim { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .fig-anim { animation: none !important; } }
+/* Ilustraciones: las dos posturas se alternan */
+@keyframes pose-a { 0%, 46% { opacity: 1 } 54%, 96% { opacity: 0 } 100% { opacity: 1 } }
+@keyframes pose-b { 0%, 46% { opacity: 0 } 54%, 96% { opacity: 1 } 100% { opacity: 0 } }
+.pose-a { animation: pose-a 2s infinite ease-in-out; }
+.pose-b { animation: pose-b 2s infinite ease-in-out; }
+.poses-paused .pose-a, .poses-paused .pose-b { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .pose-a { animation: none; opacity: 1; }
+  .pose-b { animation: none; opacity: 0; }
+  .animate-fade-up { animation: none; }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.poses-hover .pose-a, .poses-hover .pose-b { animation-play-state: paused; }
+.group:hover .poses-hover .pose-a, .group:hover .poses-hover .pose-b,
+.group:focus-visible .poses-hover .pose-a, .group:focus-visible .poses-hover .pose-b { animation-play-state: running; }

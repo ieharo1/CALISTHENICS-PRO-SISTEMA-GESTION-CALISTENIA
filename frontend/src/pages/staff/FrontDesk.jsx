@@ -125,7 +125,7 @@ export default function FrontDesk() {
                   <Link to={`/socios/${c.member.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-ink-850">
                     <Avatar name={c.member.name} initials={c.member.initials} size="sm" />
                     <span className="flex-1"><span className="block text-sm text-white">{c.member.name}</span><span className="text-xs text-ink-500">{c.source_display}</span></span>
-                    <span className="font-mono text-sm text-ink-300">{time(c.checked_in_at)}</span>
+                    <span className="num text-lg text-ink-100">{time(c.checked_in_at)}</span>
                   </Link>
                 </li>
               ))}

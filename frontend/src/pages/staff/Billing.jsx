@@ -91,7 +91,7 @@ function Sales({ currency }) {
       {data?.results.length ? (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="border-b border-ink-800 text-left text-xs uppercase tracking-wide text-ink-500">
+            <thead className="border-b border-white/[0.06] text-left text-xs font-medium text-ink-500">
               <tr><th className="px-5 py-3 font-medium">Socio</th><th className="px-3 py-3 font-medium">Plan</th><th className="px-3 py-3 font-medium">Periodo</th><th className="px-3 py-3 font-medium">Total</th><th className="px-3 py-3 font-medium">Pago</th></tr>
             </thead>
             <tbody>
@@ -133,7 +133,7 @@ function Payments({ currency }) {
       <Card pad={false} className="overflow-hidden">
         {data?.results.length ? (
           <table className="w-full text-sm">
-            <thead className="border-b border-ink-800 text-left text-xs uppercase tracking-wide text-ink-500">
+            <thead className="border-b border-white/[0.06] text-left text-xs font-medium text-ink-500">
               <tr><th className="px-5 py-3 font-medium">Fecha</th><th className="px-3 py-3 font-medium">Socio</th><th className="hidden px-3 py-3 font-medium sm:table-cell">Concepto</th><th className="px-3 py-3 font-medium">Forma</th><th className="px-5 py-3 text-right font-medium">Monto</th></tr>
             </thead>
             <tbody>

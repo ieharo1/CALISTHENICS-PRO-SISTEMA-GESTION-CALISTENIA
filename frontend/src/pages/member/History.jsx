@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, Dumbbell, Layers } from 'lucide-react'
 import { useApi } from '../../lib/useApi'
-import { FEELINGS, date, number } from '../../lib/format'
+import { FEELINGS, date, number, parseDate } from '../../lib/format'
 import { Badge, Card, Empty, PageHeader, Pagination, Skeleton } from '../../components/ui'
 
 export default function History() {
@@ -15,13 +15,16 @@ export default function History() {
         <div className="space-y-3">
           {data.results.map((w) => (
             <Link key={w.id} to={`/entrenar/${w.id}`}>
-              <Card className="mb-3 flex flex-col gap-3 transition hover:border-ink-700 sm:flex-row sm:items-center">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand/15 text-brand"><Dumbbell className="h-5 w-5" /></div>
-                <div className="flex-1">
-                  <p className="font-semibold text-white">{w.title}</p>
+              <Card className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 transition hover:bg-ink-850">
+                <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-white/[0.05]">
+                  <span className="num text-[26px] leading-none text-white">{parseDate(w.date).getDate()}</span>
+                  <span className="text-[11px] font-semibold text-ink-400">{parseDate(w.date).toLocaleDateString('es-EC', { month: 'short' }).replace('.', '')}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-white">{w.title}</p>
                    <p className="text-sm text-ink-400 first-letter:uppercase">{date(w.date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-sm text-ink-300">
+                <div className="flex w-full flex-wrap items-center gap-4 text-sm text-ink-300 sm:w-auto">
                   {!w.is_finished && <Badge tone="amber">En curso</Badge>}
                   <span className="flex items-center gap-1"><Clock className="h-4 w-4 text-ink-500" />{w.duration_minutes ?? '—'} min</span>
                   <span className="flex items-center gap-1"><Layers className="h-4 w-4 text-ink-500" />{w.sets_done} series</span>
