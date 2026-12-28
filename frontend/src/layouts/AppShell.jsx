@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
+  HeartPulse, Magnet,
   Apple, BadgeCheck, BarChart3, Bell, BookOpen, CalendarDays, ChevronDown, CreditCard, Crown, Dumbbell, FileBarChart, FileText, Handshake, History as HistoryIcon, Home, LayoutDashboard, ListChecks, LogOut, MapPin, Megaphone, Menu, Plus, QrCode, Receipt, Scale, ScanLine, Settings, ShoppingBag, User, Users, UsersRound, X,
 } from 'lucide-react'
 import api from '../lib/api'
@@ -18,6 +19,8 @@ const STAFF_NAV = [
   { to: '/membresias', label: 'Membresías y pagos', icon: CreditCard, perm: ['payments.view', 'plans.manage', 'memberships.sell'] },
   { to: '/clases', label: 'Clases', icon: CalendarDays },
   { section: 'Negocio' },
+  { to: '/prospectos', label: 'Prospectos', icon: Magnet, perm: ['leads.manage'] },
+  { to: '/retencion', label: 'Retención', icon: HeartPulse, perm: ['leads.manage'] },
   { to: '/tienda', label: 'Tienda', icon: ShoppingBag, perm: ['store.sell', 'store.manage'] },
   { to: '/facturacion', label: 'Facturación', icon: FileText, perm: ['invoices.manage'] },
   { to: '/personal', label: 'Personal', icon: BadgeCheck, perm: ['staff.manage', 'staff.attendance'] },

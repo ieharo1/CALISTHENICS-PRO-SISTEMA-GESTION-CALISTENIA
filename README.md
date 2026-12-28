@@ -68,6 +68,12 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | 🧑‍🔧 **Personal** | Fichas de recepción, entrenadores, limpieza y mantenimiento; horarios semanales con detección de cruces; marcación de entrada y salida desde recepción o desde la cuenta de cada uno; atrasos, faltas, horas trabajadas y valor a pagar de referencia. |
 | 📣 **Comunidad** | Muro de novedades, promociones con código y vigencia, y eventos con cupos e inscripción, para todas las sedes, una sede o solo VIP. Auspiciantes con sus beneficios. Calificaciones con estrellas de clases, entrenadores y productos, con promedio, distribución y comentarios que se pueden ocultar. |
 | 🔔 **Notificaciones** | Campana con avisos y notificaciones; correo para novedades, pedidos, facturas y recordatorios de vencimiento y cumpleaños. **El correo viene en modo de prueba:** se escribe en la consola del servidor, queda en un registro dentro de la app y no se envía a nadie hasta configurar un servidor de correo. |
+| 🧲 **Prospectos** | Embudo de ventas: nuevos, contactados, clase de prueba agendada y los que vinieron a probar. Seguimientos con fecha (WhatsApp, llamada, visita), clase de prueba en el horario real, motivo cuando se pierde, conversión y de dónde llegan. Un clic los inscribe como socios. |
+| 🔗 **Página de clase gratis** | Enlace público del gimnasio (`/prueba/tu-gimnasio`) con horario, planes y un formulario corto. Cada pedido entra como prospecto y avisa al equipo. |
+| ❤️‍🩹 **Retención** | Socios con plan vigente que dejaron de venir, planes por renovar y socios que se fueron, con avisos en un clic (en la app y por correo de prueba). Ingreso mensual recurrente, bajas, renovación y la evolución de altas y bajas por mes. |
+| ⏳ **Lista de espera** | Si una clase está llena, el socio se anota en la fila. Cuando alguien cancela, el primero entra solo y le llega el aviso. |
+| 📥 **Importar socios** | Sube un Excel o CSV de tu sistema anterior, revisa fila por fila los errores (correo o cédula repetida, fecha inválida, plan o sede que no existe) y carga solo las filas buenas, con su membresía si viene en el archivo. |
+| 🖥️ **Modo kiosko** | Pantalla para una tablet en la entrada: el socio muestra su QR a la cámara o escribe su código o cédula y el sistema le da la bienvenida o le pide pasar por recepción. |
 | ✉️ **Invitaciones** | Enlace para que cada socio o entrenador cree su contraseña, listo para copiar o mandar por WhatsApp. Los socios también pueden unirse con el código del gimnasio. |
 
 ### Para cada socio
@@ -108,6 +114,12 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | **Tienda** para vender en el mostrador | **Inventario** por sede |
 | <img src="docs/screenshots/factura-ride.png" alt="Factura de pruebas"> | <img src="docs/screenshots/personal-horarios.png" alt="Horarios del personal"> |
 | **Factura** de pruebas con su RIDE | **Horarios** del personal |
+| <img src="docs/screenshots/prospectos.png" alt="Prospectos"> | <img src="docs/screenshots/retencion.png" alt="Retención"> |
+| **Prospectos**: embudo de ventas con clases de prueba | **Retención**: quién deja de venir y quién debe renovar |
+| <img src="docs/screenshots/importar-socios.png" alt="Importar socios"> | <img src="docs/screenshots/kiosko.png" alt="Modo kiosko"> |
+| **Importar socios** desde Excel con revisión por fila | **Modo kiosko** en la entrada |
+| <img src="docs/screenshots/clase-gratis.png" alt="Página de clase gratis"> | <img src="docs/screenshots/lista-espera.png" alt="Lista de espera"> |
+| **Página pública** para pedir una clase gratis | **Lista de espera** de una clase llena |
 | <img src="docs/screenshots/comunidad.png" alt="Comunidad"> | <img src="docs/screenshots/comunidad-calificaciones.png" alt="Calificaciones"> |
 | **Comunidad**: novedades, promociones y eventos | **Calificaciones** de clases, entrenadores y productos |
 
@@ -128,6 +140,9 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
   <img src="docs/screenshots/app-notificaciones.png" alt="Notificaciones" width="24%">
   <img src="docs/screenshots/app-calificar.png" alt="Calificar clases" width="24%">
   <img src="docs/screenshots/app-auspiciantes.png" alt="Auspiciantes" width="24%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/app-lista-espera.png" alt="Lista de espera" width="24%">
 </p>
 
 ---
@@ -175,8 +190,8 @@ npm run dev
 ## ✅ Pruebas
 
 ```bash
-cd backend && DB_ENGINE=sqlite python manage.py test apps    # 107 pruebas de la API
-cd frontend && npm run lint && npm test && npm run build      # 17 pruebas del frontend
+cd backend && DB_ENGINE=sqlite python manage.py test apps    # 116 pruebas de la API
+cd frontend && npm run lint && npm test && npm run build      # 19 pruebas del frontend
 ```
 
 Cada push y pull request corre las pruebas en GitHub Actions, con el backend sobre PostgreSQL real.
@@ -231,6 +246,10 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 | `/vip/` · `/vip/guest-passes/` · `/guest-passes/redeem/` | Club VIP y pases de invitado. |
 | `/posts/` (`like`, `rsvp`, `attendees`) · `/sponsors/` · `/ratings/` (`mine`, `summary`, `hide`) | Novedades, promociones, eventos, auspiciantes y calificaciones. |
 | `/notifications/` (`read`, `read_all`, `preferences`) · `/notifications/emails/` · `/notifications/reminders/` | Notificaciones, registro de correos y recordatorios. |
+| `/leads/` (`activity`, `activities`, `convert`, `summary`) · `/public/gyms/<slug>/` | Prospectos, seguimientos y la página pública de clase gratis. |
+| `/retention/` · `/retention/nudge/` | Socios en riesgo, por renovar y para recuperar, con sus números y avisos. |
+| `/waitlist/` | Lista de espera de clases llenas. |
+| `/members-import/` (`template/`) | Importar socios desde Excel o CSV con vista previa. |
 
 ## ⚙️ Variables de entorno
 

@@ -61,6 +61,7 @@ class CheckInViewSet(GymModelViewSet):
                 members.filter(pk=data["member_id"]).first()
                 if data.get("member_id")
                 else members.filter(code=data["code"].strip()).first()
+                or (members.filter(id_number=data["code"].strip(), role="member").first() if len(data["code"].strip()) >= 6 else None)
             )
             if member is None:
                 return Response({"error": True, "message": "No encontramos a esa persona.", "reason": "not_found"}, status=404)

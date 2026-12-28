@@ -131,3 +131,32 @@ export function Heatmap({ days, valueKey = 'count', className }) {
     </div>
   )
 }
+
+/** Altas (arriba, verde) y bajas (abajo, rojo) por periodo. */
+export function FlowChart({ data, x, gained = 'gained', lost = 'lost', height = 200, xFormatter }) {
+  const rows = data.map((d) => ({ ...d, _lost: -d[lost] }))
+  const Box = ({ active, payload, label }) => {
+    if (!active || !payload?.length) return null
+    const row = payload[0].payload
+    return (
+      <div className="rounded-xl border border-white/10 bg-ink-850 px-3 py-2 text-xs shadow-xl">
+        <p className="mb-1 text-ink-400">{xFormatter ? xFormatter(label) : label}</p>
+        <p className="text-green-300">+{row[gained]} entraron</p>
+        <p className="text-red-300">−{row[lost]} se fueron</p>
+      </div>
+    )
+  }
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={rows} stackOffset="sign" margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={GRID} vertical={false} />
+        <XAxis dataKey={x} tickFormatter={xFormatter} {...AXIS} />
+        <YAxis width={36} allowDecimals={false} tickFormatter={(v) => Math.abs(v)} {...AXIS} />
+        <ReferenceLine y={0} stroke="#3a4352" />
+        <Tooltip content={<Box />} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
+        <Bar dataKey={gained} stackId="a" fill="#22C55E" radius={[6, 6, 0, 0]} maxBarSize={30} />
+        <Bar dataKey="_lost" stackId="a" fill="#EF4444" radius={[6, 6, 0, 0]} maxBarSize={30} />
+      </BarChart>
+    </ResponsiveContainer>
+  )
+}

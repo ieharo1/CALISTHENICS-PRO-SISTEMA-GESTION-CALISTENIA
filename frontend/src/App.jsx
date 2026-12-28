@@ -26,6 +26,10 @@ const Store = lazy(() => import('./pages/staff/Store'))
 const Invoicing = lazy(() => import('./pages/staff/Invoicing'))
 const Staff = lazy(() => import('./pages/staff/Staff'))
 const Community = lazy(() => import('./pages/staff/Community'))
+const Leads = lazy(() => import('./pages/staff/Leads'))
+const Retention = lazy(() => import('./pages/staff/Retention'))
+const Kiosk = lazy(() => import('./pages/staff/Kiosk'))
+const TrialSignup = lazy(() => import('./pages/public/TrialSignup'))
 
 const Home = lazy(() => import('./pages/member/Home'))
 const Workout = lazy(() => import('./pages/member/Workout'))
@@ -94,9 +98,15 @@ export default function App() {
         <Route path="/crear-gimnasio" element={<PublicOnly><RegisterGym /></PublicOnly>} />
         <Route path="/unirme" element={<PublicOnly><JoinGym /></PublicOnly>} />
         <Route path="/invitacion/:token" element={<AcceptInvite />} />
+        <Route path="/prueba/:slug" element={<TrialSignup />} />
 
         <Route element={<RequireAuth />}>
           <Route path="/entrenar/:id" element={<Workout />} />
+          <Route element={<RequireStaff />}>
+            <Route element={<RequirePerm any={['checkin.desk']} />}>
+              <Route path="/kiosko" element={<Kiosk />} />
+            </Route>
+          </Route>
           <Route element={<AppShell />}>
             <Route path="/inicio" element={<Home />} />
             <Route path="/entrenar" element={<StartWorkout />} />
@@ -132,6 +142,10 @@ export default function App() {
                 <Route path="/tienda" element={<Store />} />
                 <Route path="/tienda/ventas" element={<Store />} />
                 <Route path="/tienda/inventario" element={<Store />} />
+              </Route>
+              <Route element={<RequirePerm any={['leads.manage']} />}>
+                <Route path="/prospectos" element={<Leads />} />
+                <Route path="/retencion" element={<Retention />} />
               </Route>
               <Route element={<RequirePerm any={['invoices.manage']} />}>
                 <Route path="/facturacion" element={<Invoicing />} />

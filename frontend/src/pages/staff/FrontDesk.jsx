@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { AlertOctagon, CheckCircle2, Crown, LogIn, QrCode, ScanLine, ShieldAlert, Ticket } from 'lucide-react'
+import { AlertOctagon, CheckCircle2, Crown, LogIn, MonitorSmartphone, QrCode, ScanLine, ShieldAlert, Ticket } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi, useDebounced } from '../../lib/useApi'
 import { MEMBER_STATUS, time } from '../../lib/format'
@@ -11,6 +11,7 @@ import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader } from '../.
 import SellMembership from '../../components/SellMembership'
 
 export default function FrontDesk() {
+  const navigate = useNavigate()
   const can = useCan()
   const { branch, branches } = useBranch()
   const deskBranch = branch || branches.find((b) => b.is_main) || branches[0]
@@ -76,7 +77,7 @@ export default function FrontDesk() {
   return (
     <div>
       <PageHeader title="Recepción" subtitle={`${deskBranch ? `${deskBranch.name}. ` : ''}Escanea el pase, escribe el código o busca por nombre. El sistema revisa la membresía al instante.`}
-        actions={<Button size="lg" icon={QrCode} onClick={() => setScanning(true)}>Escanear pase</Button>} />
+        actions={<><Button size="lg" variant="secondary" icon={MonitorSmartphone} onClick={() => navigate('/kiosko')}>Modo kiosko</Button><Button size="lg" icon={QrCode} onClick={() => setScanning(true)}>Escanear pase</Button></>} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
           <Card className="relative overflow-hidden">

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, CameraOff } from 'lucide-react'
+import jsQR from 'jsqr'
 import { Modal } from './ui'
 
-/** Lee el QR del pase con la cámara (BarcodeDetector del navegador). */
+/** Lee el QR del pase con la cámara: BarcodeDetector si el navegador lo trae y, si no, jsQR. */
 export default function QrScanner({ open, onClose, onCode }) {
   const video = useRef(null)
   const [error, setError] = useState(null)
@@ -12,8 +13,8 @@ export default function QrScanner({ open, onClose, onCode }) {
     let timer
     let stopped = false
     const start = async () => {
-      if (!('BarcodeDetector' in window)) {
-        setError('Este navegador no lee códigos QR con la cámara. Usa Chrome en Android o un lector USB: el lector escribe el código en el buscador y se registra solo.')
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError('Este navegador no puede usar la cámara. Usa un lector USB: escribe el código en el buscador y se registra solo.')
         return
       }
       try {
@@ -21,13 +22,23 @@ export default function QrScanner({ open, onClose, onCode }) {
         if (stopped) return
         video.current.srcObject = stream
         await video.current.play()
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
+        const detector = 'BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null
+        const canvas = document.createElement('canvas')
+        const read = async () => {
+          if (detector) return (await detector.detect(video.current))[0]?.rawValue
+          const v = video.current
+          if (!v || v.readyState < 2) return null
+          canvas.width = v.videoWidth; canvas.height = v.videoHeight
+          const ctx = canvas.getContext('2d', { willReadFrequently: true })
+          ctx.drawImage(v, 0, 0)
+          return jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)?.data
+        }
         const tick = async () => {
           if (stopped) return
           try {
-            const codes = await detector.detect(video.current)
-            if (codes[0]?.rawValue) {
-              onCode(codes[0].rawValue)
+            const code = await read()
+            if (code) {
+              onCode(code)
               return
             }
           } catch { /* sigue intentando */ }

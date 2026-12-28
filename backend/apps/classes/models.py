@@ -50,3 +50,28 @@ class ClassBooking(TimeStampedModel):
         verbose_name_plural = "reservas"
         ordering = ["date", "gym_class__start_time"]
         constraints = [models.UniqueConstraint(fields=["gym_class", "member", "date"], name="unique_booking")]
+
+
+class WaitlistEntry(models.Model):
+    """Lista de espera de una clase llena. Cuando alguien cancela, el primero de la fila entra solo."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", "En espera"
+        PROMOTED = "promoted", "Entró a la clase"
+        LEFT = "left", "Salió de la lista"
+
+    gym = models.ForeignKey("gyms.Gym", on_delete=models.CASCADE, related_name="waitlist")
+    gym_class = models.ForeignKey(GymClass, on_delete=models.CASCADE, related_name="waitlist", verbose_name="clase")
+    member = models.ForeignKey("gyms.GymMember", on_delete=models.CASCADE, related_name="waitlist", verbose_name="socio")
+    date = models.DateField("fecha")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    promoted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "lista de espera"
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["gym_class", "member", "date"], condition=models.Q(status="waiting"),
+                                    name="unique_waiting_entry"),
+        ]
