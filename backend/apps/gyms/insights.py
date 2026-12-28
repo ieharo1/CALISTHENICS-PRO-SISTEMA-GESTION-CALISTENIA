@@ -101,14 +101,17 @@ class AlertsView(GymScopedMixin, APIView):
             if new_today:
                 alerts.append(_alert("new", "green", f"{new_today} socios nuevos hoy", "Dales la bienvenida.", "/socios", new_today))
             if has_perm(self.membership, "store.manage"):
-                try:
-                    from apps.store.models import Product
+                from apps.store.services import low_stock
 
-                    low = Product.objects.filter(gym=gym, is_active=True, track_stock=True).extra(where=["stock <= min_stock"]).count()
-                    if low:
-                        alerts.append(_alert("stock", "amber", f"{low} productos con poco stock", "Revisa el inventario de la tienda.", "/tienda/inventario", low))
-                except Exception:
-                    pass
+                low = len(low_stock(gym, self.branch))
+                if low:
+                    alerts.append(_alert("stock", "amber", f"{low} productos con poco stock", "Revisa el inventario de la tienda.", "/tienda/inventario?low=1", low))
+            if has_perm(self.membership, "store.sell"):
+                from apps.store.models import Order
+
+                pending = self.filter_by_branch(Order.objects.filter(gym=gym, status="pending")).count()
+                if pending:
+                    alerts.append(_alert("order", "brand", f"{pending} pedidos de la app por entregar", "Los socios los retiran y pagan en recepción.", "/tienda/ventas?status=pending", pending))
         else:
             m = self.membership
             sub = current_subscription(m) or latest_subscription(m)
@@ -189,13 +192,10 @@ class ReportsView(GymScopedMixin, APIView):
                 "by_plan": [{"plan": r["subscription__plan__name"] or "Otros", "total": float(r["t"])} for r in pays.values("subscription__plan__name").annotate(t=Sum("amount")).order_by("-t")],
                 "by_branch": [{"branch": r["branch__name"] or "Sin sede", "total": float(r["t"])} for r in pays.values("branch__name").annotate(t=Sum("amount")).order_by("-t")],
             }
-            try:
-                from apps.store.models import Order
+            from apps.store.models import Order
 
-                orders = self.filter_by_branch(Order.objects.filter(gym=gym, status="paid", created_at__date__range=(start, end)), include_unassigned=inc)
-                data["store"] = {"total": float(orders.aggregate(t=Sum("total"))["t"] or 0), "orders": orders.count()}
-            except Exception:
-                pass
+            orders = self.filter_by_branch(Order.objects.filter(gym=gym, status="paid", paid_at__date__range=(start, end)))
+            data["store"] = {"total": float(orders.aggregate(t=Sum("total"))["t"] or 0), "orders": orders.count()}
         return Response(data)
 
 
@@ -223,6 +223,17 @@ class ReportExportView(GymScopedMixin, APIView):
             for p in qs.select_related("member__user", "subscription__plan", "branch").order_by("paid_on"):
                 w.writerow([p.paid_on, p.member.user.get_full_name(), p.member.code, p.subscription.plan.name if p.subscription else "",
                             p.branch.name if p.branch else "", p.get_method_display(), p.reference, p.amount])
+        elif kind == "orders":
+            if not has_perm(self.membership, "revenue.view"):
+                return Response({"error": True, "message": "Tu rol no puede ver ingresos."}, status=403)
+            from apps.store.models import OrderItem
+
+            w.writerow(["Fecha", "Venta", "Cliente", "Sede", "Producto", "Cantidad", "Precio", "Descuento", "IVA", "Total", "Forma de pago"])
+            qs = self.filter_by_branch(OrderItem.objects.filter(order__gym=self.gym, order__status="paid", order__paid_at__date__range=(start, end)), "order__branch")
+            for i in qs.select_related("order__branch").order_by("order__paid_at"):
+                o = i.order
+                w.writerow([timezone.localtime(o.paid_at).date(), o.number, o.customer_name, o.branch.name, i.name, i.quantity, i.unit_price,
+                            i.discount, i.tax, i.total, o.get_method_display()])
         elif kind == "subscriptions":
             w.writerow(["Vendida", "Socio", "Código", "Plan", "Inicio", "Fin", "Precio", "Descuento", "Estado"])
             qs = self.filter_by_branch(Subscription.objects.filter(gym=self.gym, created_at__date__range=(start, end)), "member__home_branch", include_unassigned=inc)

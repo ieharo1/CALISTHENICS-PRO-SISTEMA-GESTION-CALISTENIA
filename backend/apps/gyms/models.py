@@ -43,6 +43,9 @@ class Gym(TimeStampedModel):
         "pedir membresía vigente para registrar asistencia", default=True
     )
     expiring_notice_days = models.PositiveSmallIntegerField("días de aviso antes de vencer", default=7)
+    store_enabled = models.BooleanField("tienda en la app de socios", default=True)
+    vip_store_discount = models.DecimalField("descuento VIP en la tienda %", max_digits=5, decimal_places=2, default=10)
+    vip_guest_passes = models.PositiveSmallIntegerField("pases de invitado VIP por mes", default=2)
     role_permissions = models.JSONField(
         "permisos por rol", default=dict, blank=True, help_text="Rol -> lista de permisos. Vacío: los de fábrica."
     )

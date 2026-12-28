@@ -1,7 +1,7 @@
 from datetime import date as date_cls
 from datetime import timedelta
 
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import action
@@ -10,7 +10,6 @@ from rest_framework.response import Response
 from apps.attendance.models import CheckIn
 from apps.core.access import HasPerm
 from apps.core.audit import audit
-from apps.core.permissions import IsGymMember
 from apps.core.viewsets import GymModelViewSet
 
 from .models import ClassBooking, GymClass

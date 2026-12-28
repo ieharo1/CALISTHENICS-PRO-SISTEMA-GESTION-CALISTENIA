@@ -63,6 +63,9 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | 🕵️ **Historial de cambios** | Quién vendió, cobró, editó una ficha, dejó pasar a alguien sin membresía o cambió permisos, con fecha, sede y el antes y después. |
 | 🔔 **Avisos** | Campana con membresías por vencer o vencidas, cumpleaños del día y socios nuevos. |
 | 👑 **Planes VIP** | Planes marcados como VIP con sus beneficios; los socios VIP se distinguen en recepción, en su pase y en la lista de socios. |
+| 🛒 **Tienda** | Punto de venta para suplementos, bebidas, ropa y accesorios, con inventario por sede (ingresos, ajustes con motivo, traslados entre sedes y movimientos), aviso de poco stock, descuento VIP automático y pedidos que los socios reservan desde la app y pagan al retirar. Los cobros se registran a mano: **no hay pasarela de pago conectada**. |
+| 🧾 **Facturación electrónica (pruebas)** | Facturas del SRI de Ecuador para la tienda y las membresías: XML versión 1.1.0, clave de acceso de 49 dígitos, validación de cédula y RUC, RIDE imprimible con código de barras y descarga del XML. **Solo ambiente de pruebas:** la firma es de prueba, la autorización es simulada y nada se envía al SRI. |
+| 🧑‍🔧 **Personal** | Fichas de recepción, entrenadores, limpieza y mantenimiento; horarios semanales con detección de cruces; marcación de entrada y salida desde recepción o desde la cuenta de cada uno; atrasos, faltas, horas trabajadas y valor a pagar de referencia. |
 | ✉️ **Invitaciones** | Enlace para que cada socio o entrenador cree su contraseña, listo para copiar o mandar por WhatsApp. Los socios también pueden unirse con el código del gimnasio. |
 
 ### Para cada socio
@@ -75,6 +78,8 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | ⚖️ **Peso, medidas e IMC** | Registro de peso con gráfica y meta, IMC con su categoría de la OMS, evaluaciones físicas (grasa, músculo, cintura, cadera…) e historial que también puede cargar el entrenador. |
 | 🥗 **Plan de nutrición** | El entrenador arma el plan con calorías, proteína, carbohidratos, grasas, agua y comidas del día; el sistema sugiere las calorías con la fórmula de Mifflin-St Jeor según peso, estatura, edad, actividad y objetivo. |
 | 🎟️ **Pase de entrada** | Código QR personal que cambia cada minuto para entrar mostrando el celular. |
+| 🛍️ **Tienda en la app** | Catálogo con carrito: el socio reserva, ve su descuento VIP, paga y retira en recepción, y consulta sus compras y facturas. |
+| 👑 **Club VIP** | Beneficios del plan, descuento en la tienda, productos exclusivos y pases de invitado con código QR que recepción valida una sola vez. |
 | 🏆 **Estadísticas** | Mapa de actividad del último año, volumen y series por semana, músculos trabajados y récords personales con 1RM estimado. |
 | 📚 **Biblioteca** | 64 ejercicios de calistenia y gimnasio, 49 de ellos ilustrados, con nivel, equipo y pasos. Cada gimnasio puede sumar los suyos. |
 
@@ -96,6 +101,10 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | **Sedes** del gimnasio | **Permisos** de cada rol |
 | <img src="docs/screenshots/nutricion-socio.png" alt="Nutrición en la ficha"> | <img src="docs/screenshots/recepcion.png" alt="Recepción con QR"> |
 | **Nutrición e IMC** en la ficha del socio | **Recepción** con pase QR |
+| <img src="docs/screenshots/tienda-vender.png" alt="Tienda"> | <img src="docs/screenshots/tienda-inventario.png" alt="Inventario"> |
+| **Tienda** para vender en el mostrador | **Inventario** por sede |
+| <img src="docs/screenshots/factura-ride.png" alt="Factura de pruebas"> | <img src="docs/screenshots/personal-horarios.png" alt="Horarios del personal"> |
+| **Factura** de pruebas con su RIDE | **Horarios** del personal |
 
 <p align="center">
   <img src="docs/screenshots/app-entreno.png" alt="Entreno guiado" width="24%">
@@ -106,6 +115,8 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 <p align="center">
   <img src="docs/screenshots/app-pase.png" alt="Pase QR" width="24%">
   <img src="docs/screenshots/app-nutricion.png" alt="Nutrición" width="24%">
+  <img src="docs/screenshots/app-tienda.png" alt="Tienda en la app" width="24%">
+  <img src="docs/screenshots/app-vip.png" alt="Club VIP" width="24%">
 </p>
 
 ---
@@ -153,8 +164,8 @@ npm run dev
 ## ✅ Pruebas
 
 ```bash
-cd backend && DB_ENGINE=sqlite python manage.py test apps    # 79 pruebas de la API
-cd frontend && npm run lint && npm test && npm run build      # 13 pruebas del frontend
+cd backend && DB_ENGINE=sqlite python manage.py test apps    # 99 pruebas de la API
+cd frontend && npm run lint && npm test && npm run build      # 16 pruebas del frontend
 ```
 
 Cada push y pull request corre las pruebas en GitHub Actions, con el backend sobre PostgreSQL real.
@@ -200,6 +211,13 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 | `/exercises/` (`history`) · `/routines/` (`assign`, `duplicate`) · `/assignments/` | Ejercicios y rutinas. |
 | `/workouts/` (`start`, `finish`, `stats`) | Entrenos guiados y estadísticas. |
 | `/measurements/` (`summary`) | Peso y medidas. |
+| `/gym/branches/` · `/gym/permissions/` · `/gym/audit/` | Sedes, permisos por rol e historial de cambios. |
+| `/gym/reports/` (`export`) · `/gym/alerts/` · `/gym/me/pass/` | Reportes con CSV, avisos y pase QR del socio. |
+| `/nutrition-plans/` (`mine`, `suggest`) | Planes de nutrición con macros y comidas. |
+| `/store/products/` (`restock`, `adjust`, `transfer`, `movements`) · `/store/orders/` (`quote`, `pay`, `cancel`, `summary`) | Tienda e inventario por sede. |
+| `/invoices/` (`authorize`, `void`, `xml`, `prefill`) · `/invoices/settings/` | Facturación electrónica en ambiente de pruebas. |
+| `/staff/employees/` (`clock`, `summary`) · `/staff/shifts/` · `/staff/time-entries/` · `/staff/me/` | Personal, horarios y marcaciones. |
+| `/vip/` · `/vip/guest-passes/` · `/guest-passes/redeem/` | Club VIP y pases de invitado. |
 
 ## ⚙️ Variables de entorno
 
@@ -229,7 +247,7 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 ## 🗺️ Lo que viene
 
 - Cobro en línea de membresías con una pasarela de pago (hoy los pagos se registran a mano).
-- Tienda con carrito e inventario, facturación electrónica (SRI, en modo de pruebas) y gestión del personal.
+- Facturación electrónica en producción (certificado .p12 del gimnasio y servicios web del SRI).
 - Notificaciones por correo, novedades, promociones y eventos, auspiciantes y calificaciones con estrellas.
 - Fotos de ejercicios y videos propios del gimnasio.
 - App instalable con modo sin conexión durante el entreno.

@@ -62,11 +62,18 @@ class PaymentSerializer(serializers.ModelSerializer):
         model = Payment
         fields = [
             "id", "member", "member_id", "subscription", "subscription_id", "plan_name", "amount", "method",
-            "method_display", "paid_on", "reference", "notes", "created_at", "branch_name",
+            "method_display", "paid_on", "reference", "notes", "created_at", "branch_name", "invoice",
         ]
         read_only_fields = ["subscription", "created_at"]
 
     branch_name = serializers.CharField(source="branch.name", read_only=True, default=None)
+    invoice = serializers.SerializerMethodField()
+
+    def get_invoice(self, obj):
+        inv = getattr(obj, "invoice", None)
+        if inv is None or inv.status == "voided":
+            return None
+        return {"id": inv.id, "number": inv.number, "status": inv.status}
 
     def validate(self, attrs):
         sub = attrs.get("subscription")

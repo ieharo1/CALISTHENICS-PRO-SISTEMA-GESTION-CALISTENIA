@@ -22,6 +22,9 @@ const Team = lazy(() => import('./pages/staff/Team'))
 const GymSettings = lazy(() => import('./pages/staff/GymSettings'))
 const Reports = lazy(() => import('./pages/staff/Reports'))
 const AuditLog = lazy(() => import('./pages/staff/AuditLog'))
+const Store = lazy(() => import('./pages/staff/Store'))
+const Invoicing = lazy(() => import('./pages/staff/Invoicing'))
+const Staff = lazy(() => import('./pages/staff/Staff'))
 
 const Home = lazy(() => import('./pages/member/Home'))
 const Workout = lazy(() => import('./pages/member/Workout'))
@@ -34,6 +37,10 @@ const MyRoutines = lazy(() => import('./pages/member/MyRoutines'))
 const StartWorkout = lazy(() => import('./pages/member/StartWorkout'))
 const Nutrition = lazy(() => import('./pages/member/Nutrition'))
 const MyPass = lazy(() => import('./pages/member/MyPass'))
+const Shop = lazy(() => import('./pages/member/Shop'))
+const MyOrders = lazy(() => import('./pages/member/MyOrders'))
+const Vip = lazy(() => import('./pages/member/Vip'))
+const Ride = lazy(() => import('./pages/shared/Ride'))
 
 const Exercises = lazy(() => import('./pages/shared/Exercises'))
 const RoutineView = lazy(() => import('./pages/shared/RoutineView'))
@@ -100,6 +107,10 @@ export default function App() {
             <Route path="/perfil" element={<Profile />} />
             <Route path="/nutricion" element={<Nutrition />} />
             <Route path="/mi-pase" element={<MyPass />} />
+            <Route path="/catalogo" element={<Shop />} />
+            <Route path="/mis-compras" element={<MyOrders />} />
+            <Route path="/vip" element={<Vip />} />
+            <Route path="/facturas/:id" element={<Ride />} />
 
             <Route element={<RequireStaff />}>
               <Route element={<RequirePerm any={['reports.view']} />}>
@@ -109,6 +120,17 @@ export default function App() {
               <Route element={<RequirePerm any={['members.view']} />}>
                 <Route path="/socios" element={<Members />} />
                 <Route path="/socios/:id" element={<MemberDetail />} />
+              </Route>
+              <Route element={<RequirePerm any={['store.sell', 'store.manage']} />}>
+                <Route path="/tienda" element={<Store />} />
+                <Route path="/tienda/ventas" element={<Store />} />
+                <Route path="/tienda/inventario" element={<Store />} />
+              </Route>
+              <Route element={<RequirePerm any={['invoices.manage']} />}>
+                <Route path="/facturacion" element={<Invoicing />} />
+              </Route>
+              <Route element={<RequirePerm any={['staff.manage', 'staff.attendance']} />}>
+                <Route path="/personal" element={<Staff />} />
               </Route>
               <Route element={<RequirePerm any={['checkin.desk']} />}>
                 <Route path="/recepcion" element={<FrontDesk />} />

@@ -144,3 +144,25 @@ class Payment(TimeStampedModel):
 
     def __str__(self):
         return f"{self.amount} · {self.member} · {self.paid_on}"
+
+
+def new_guest_code():
+    import secrets
+
+    return "INV-" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
+
+
+class GuestPass(TimeStampedModel):
+    """Pase de invitado de un socio VIP para un día."""
+
+    gym = models.ForeignKey("gyms.Gym", on_delete=models.CASCADE, related_name="guest_passes")
+    member = models.ForeignKey("gyms.GymMember", on_delete=models.CASCADE, related_name="guest_passes", verbose_name="anfitrión")
+    guest_name = models.CharField("nombre del invitado", max_length=120)
+    guest_id_number = models.CharField("cédula del invitado", max_length=20, blank=True)
+    date = models.DateField("día")
+    code = models.CharField(max_length=12, unique=True, default=new_guest_code)
+    used_at = models.DateTimeField(null=True, blank=True)
+    used_branch = models.ForeignKey("gyms.Branch", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-date", "-id"]

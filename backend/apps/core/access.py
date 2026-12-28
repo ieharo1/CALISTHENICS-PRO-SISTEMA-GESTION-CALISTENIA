@@ -27,7 +27,8 @@ PERMISSIONS = [
     ("reports.view", "Gestión", "Ver el panel y los reportes"),
     ("revenue.view", "Gestión", "Ver ingresos"),
     ("audit.view", "Gestión", "Ver el historial de cambios"),
-    ("staff.manage", "Gestión", "Personal: horarios y asistencia"),
+    ("staff.manage", "Personal", "Fichas, horarios y sueldos del personal"),
+    ("staff.attendance", "Personal", "Marcar la asistencia del personal"),
     ("team.manage", "Gestión", "Agregar al equipo y cambiar roles"),
     ("branches.manage", "Gestión", "Crear y editar sedes"),
     ("settings.manage", "Gestión", "Ajustes del gimnasio y permisos"),
@@ -40,7 +41,7 @@ DEFAULT_ROLE_PERMISSIONS = {
     "admin": set(_ALL),
     "reception": {
         "members.view", "members.edit", "checkin.desk", "memberships.sell", "payments.record", "payments.view",
-        "store.sell", "invoices.manage", "reports.view",
+        "store.sell", "invoices.manage", "reports.view", "staff.attendance",
     },
     "trainer": {"members.view", "checkin.desk", "classes.manage", "routines.manage", "nutrition.manage", "reports.view", "news.manage"},
     "member": set(),

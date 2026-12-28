@@ -62,3 +62,7 @@ body { font-feature-settings: 'tnum' 0; letter-spacing: 0.005em; }
 .poses-hover .pose-a, .poses-hover .pose-b { animation-play-state: paused; }
 .group:hover .poses-hover .pose-a, .group:hover .poses-hover .pose-b,
 .group:focus-visible .poses-hover .pose-a, .group:focus-visible .poses-hover .pose-b { animation-play-state: running; }
+
+.thin-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.12) transparent; }
+.thin-scroll::-webkit-scrollbar { width: 6px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.12); border-radius: 999px; }

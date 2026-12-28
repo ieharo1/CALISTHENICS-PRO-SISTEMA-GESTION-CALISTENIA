@@ -8,7 +8,7 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.http import HttpResponse
 from django.utils import timezone
-from rest_framework import generics, mixins, permissions, status, viewsets
+from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -26,7 +26,7 @@ from apps.memberships.selectors import (
     latest_subscription,
 )
 
-from .models import Branch, Gym, GymMember, Invitation
+from .models import Branch, GymMember, Invitation
 from .serializers import (
     BranchSerializer,
     GymSettingsSerializer,

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { CreditCard, Crown, MapPin, Pencil, Plus, Receipt, Wallet } from 'lucide-react'
+import { CreditCard, Crown, FileCheck2, MapPin, Pencil, Plus, Receipt, Wallet } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { date, money, PAYMENT_STATUS } from '../../lib/format'
 import { useBranch, useCan, useMembership } from '../../store/session'
+import InvoiceModal from '../../components/InvoiceModal'
 import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Pagination, Stat, Tabs, Textarea, Toggle } from '../../components/ui'
 
 const COLORS = ['#F97316', '#22C55E', '#A855F7', '#06B6D4', '#EAB308', '#EF4444', '#3B82F6', '#EC4899']
@@ -135,11 +136,16 @@ function Sales({ currency }) {
 }
 
 function Payments({ currency }) {
+  const can = useCan()
+  const navigate = useNavigate()
+  const { data: inv } = useApi(can('invoices.manage') ? '/invoices/settings/' : null)
+  const invoicing = !!inv?.enabled && inv.problems?.length === 0
+  const [invoiceFor, setInvoiceFor] = useState(null)
   const now = new Date()
   const first = new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString('en-CA')
   const [range, setRange] = useState({ from: first, to: now.toLocaleDateString('en-CA') })
   const [page, setPage] = useState(1)
-  const { data } = useApi('/payments/', { ...range, page })
+  const { data, reload } = useApi('/payments/', { ...range, page })
   const { data: summary } = useApi('/payments/summary/', range)
   return (
     <div className="space-y-4">
@@ -155,7 +161,7 @@ function Payments({ currency }) {
         {data?.results.length ? (
           <table className="w-full text-sm">
             <thead className="border-b border-white/[0.06] text-left text-xs font-medium text-ink-500">
-              <tr><th className="px-5 py-3 font-medium">Fecha</th><th className="px-3 py-3 font-medium">Socio</th><th className="hidden px-3 py-3 font-medium sm:table-cell">Concepto</th><th className="px-3 py-3 font-medium">Forma</th><th className="px-5 py-3 text-right font-medium">Monto</th></tr>
+              <tr><th className="px-5 py-3 font-medium">Fecha</th><th className="px-3 py-3 font-medium">Socio</th><th className="hidden px-3 py-3 font-medium sm:table-cell">Concepto</th><th className="px-3 py-3 font-medium">Forma</th><th className="px-3 py-3 text-right font-medium">Monto</th><th className="px-5 py-3 text-right font-medium">Factura</th></tr>
             </thead>
             <tbody>
               {data.results.map((p) => (
@@ -164,7 +170,11 @@ function Payments({ currency }) {
                   <td className="px-3 py-3"><Link to={`/socios/${p.member.id}`} className="text-white hover:underline">{p.member.name}</Link></td>
                   <td className="hidden px-3 py-3 text-ink-400 sm:table-cell">{p.plan_name || 'Pago suelto'}{p.reference && ` · ${p.reference}`}</td>
                   <td className="px-3 py-3"><Badge>{p.method_display}</Badge></td>
-                  <td className="px-5 py-3 text-right font-semibold text-white">{money(p.amount, currency)}</td>
+                  <td className="px-3 py-3 text-right font-semibold text-white">{money(p.amount, currency)}</td>
+                  <td className="px-5 py-3 text-right">
+                    {p.invoice ? <button onClick={() => navigate(`/facturas/${p.invoice.id}`)} className="text-xs font-semibold text-sky-300 hover:underline">{p.invoice.number.slice(-9)}</button>
+                      : invoicing ? <Button size="sm" variant="ghost" icon={FileCheck2} onClick={() => setInvoiceFor(p)}>Facturar</Button> : <span className="text-xs text-ink-600">—</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -172,6 +182,7 @@ function Payments({ currency }) {
         ) : <div className="p-6"><Empty icon={Receipt} title="No hay pagos en estas fechas" /></div>}
         <div className="px-5 pb-4"><Pagination page={page} count={data?.count} onChange={setPage} /></div>
       </Card>
+      <InvoiceModal open={!!invoiceFor} onClose={() => setInvoiceFor(null)} source={invoiceFor && { kind: 'payment', id: invoiceFor.id }} total={invoiceFor?.amount} onDone={reload} />
     </div>
   )
 }

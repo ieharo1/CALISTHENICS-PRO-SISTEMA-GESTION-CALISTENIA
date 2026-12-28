@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { AlertOctagon, CheckCircle2, Crown, LogIn, QrCode, ScanLine, ShieldAlert } from 'lucide-react'
+import { AlertOctagon, CheckCircle2, Crown, LogIn, QrCode, ScanLine, ShieldAlert, Ticket } from 'lucide-react'
 import api, { errorMessage } from '../../lib/api'
 import { useApi, useDebounced } from '../../lib/useApi'
 import { MEMBER_STATUS, time } from '../../lib/format'
@@ -23,7 +23,8 @@ export default function FrontDesk() {
   const q = useDebounced(query, 250)
   const isCode = /^\d+$/.test(query.trim())
   const isQr = query.trim().includes(':')
-  const { data: matches } = useApi(q && !/^\d+$/.test(q) && !q.includes(':') ? '/gym/members/' : null, { search: q, page_size: 6 })
+  const isGuest = /^inv-/i.test(query.trim())
+  const { data: matches } = useApi(q && !/^\d+$/.test(q) && !q.includes(':') && !/^inv-/i.test(q) ? '/gym/members/' : null, { search: q, page_size: 6 })
   const { data: today, reload } = useApi('/checkins/today/')
 
   useEffect(() => input.current?.focus(), [])
@@ -47,9 +48,27 @@ export default function FrontDesk() {
     }
   }
 
+  const redeemGuest = async (code) => {
+    setBusy(true)
+    try {
+      const { data } = await api.post('/guest-passes/redeem/', { code })
+      setResult({ ok: true, guest: data })
+      toast.success(`Pasa ${data.guest}, invitado de ${data.host}`)
+      setQuery('')
+    } catch (e) {
+      const body = e.response?.data
+      if (body && 'allowed' in body) setResult({ ok: false, message: body.reason, guest: body, member: null })
+      else toast.error(errorMessage(e))
+    } finally {
+      setBusy(false)
+      input.current?.focus()
+    }
+  }
+
   const submit = (e) => {
     e.preventDefault()
-    if (isQr) checkIn({ qr: query.trim() })
+    if (isGuest) redeemGuest(query.trim())
+    else if (isQr) checkIn({ qr: query.trim() })
     else if (isCode) checkIn({ code: query.trim() })
     else if (matches?.results.length === 1) checkIn({ member_id: matches.results[0].id })
   }
@@ -67,7 +86,7 @@ export default function FrontDesk() {
               <div className="flex gap-3">
                 <div className="relative flex-1">
                   <ScanLine className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-brand" />
-                  <input ref={input} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ej. 1024 o Valeria"
+                  <input ref={input} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ej. 1024, Valeria o INV-7KQ2MP"
                     className="input h-14 pl-12 text-lg" />
                 </div>
                 <Button type="submit" size="lg" className="h-14" icon={LogIn} loading={busy} disabled={!query.trim()}>Registrar</Button>
@@ -92,7 +111,15 @@ export default function FrontDesk() {
 
           {result && (
             <Card className={result.ok ? '!border-emerald-500/40 bg-emerald-500/[0.06]' : '!border-red-500/40 bg-red-500/[0.06]'}>
-              {result.ok ? (
+              {result.ok && result.guest ? (
+                <div className="flex items-center gap-4">
+                  <Ticket className="h-12 w-12 shrink-0 text-emerald-400" />
+                  <div className="flex-1">
+                    <p className="font-display text-[32px] font-bold leading-none text-white">{result.guest.guest}</p>
+                    <p className="text-sm text-emerald-200">Puede pasar como invitado de {result.guest.host} (pase VIP {result.guest.code})</p>
+                  </div>
+                </div>
+              ) : result.ok ? (
                 <div className="flex items-center gap-4">
                   <CheckCircle2 className="h-12 w-12 shrink-0 text-emerald-400" />
                   <div className="flex-1">
@@ -109,7 +136,7 @@ export default function FrontDesk() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   {result.reason === 'not_found' ? <AlertOctagon className="h-12 w-12 text-red-400" /> : <ShieldAlert className="h-12 w-12 shrink-0 text-red-400" />}
                   <div className="flex-1">
-                    <p className="font-display text-[32px] font-bold leading-none text-white">{result.member?.name || 'Acceso denegado'}</p>
+                    <p className="font-display text-[32px] font-bold leading-none text-white">{result.member?.name || result.guest?.guest || 'Acceso denegado'}</p>
                     <p className="text-sm text-red-200">{result.message}</p>
                   </div>
                   {result.member && (can('memberships.sell') || can('checkin.force')) && (
