@@ -125,6 +125,9 @@ class BookingViewSet(GymModelViewSet):
         booking.save(update_fields=["status", "updated_at"])
         if not booking.member.checkins.filter(checked_in_at__date=booking.date).exists():
             CheckIn.objects.create(gym=self.gym, member=booking.member, source=CheckIn.Source.CLASS, recorded_by=request.user)
+        from apps.gamification.catalog import sync
+
+        sync(booking.member)
         return Response(self.get_serializer(booking).data)
 
 

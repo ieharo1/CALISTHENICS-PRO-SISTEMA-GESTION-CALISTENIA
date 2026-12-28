@@ -23,7 +23,7 @@ export default function RegisterGym() {
       const { data } = await api.post('/auth/register-gym/', form)
       setSession(data)
       toast.success('¡Tu gimnasio está listo! Ya creamos 4 planes para empezar.')
-      navigate('/panel')
+      navigate('/primeros-pasos')
     } catch (err) {
       setErrors(err.response?.data?.details || {})
       toast.error(errorMessage(err))

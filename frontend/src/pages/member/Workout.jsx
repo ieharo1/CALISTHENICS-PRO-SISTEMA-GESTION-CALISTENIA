@@ -9,6 +9,7 @@ import { Button, Modal, PageLoader, Textarea } from '../../components/ui'
 import ExerciseMedia, { MediaCredit } from '../../components/ExerciseMedia'
 import ExercisePicker from '../../components/ExercisePicker'
 import RestTimer from '../../components/RestTimer'
+import { Medallion } from '../../components/Medallion'
 
 function group(sets) {
   const map = new Map()
@@ -311,6 +312,19 @@ function Summary({ session, onClose }) {
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div className="card p-4"><p className="text-xs text-ink-400">Volumen total</p><p className="num mt-1 text-3xl text-white">{number(Math.round(volume))} <span className="text-lg text-ink-400">kg</span></p></div>
             {best && Number(best.weight) > 0 && <div className="card p-4"><p className="text-xs text-ink-400">Mayor peso</p><p className="num mt-1 text-3xl text-white">{kg(best.weight)}</p><p className="truncate text-xs text-ink-400">{best.exercise.name}</p></div>}
+          </div>
+        )}
+        {session.achievements?.length > 0 && (
+          <div className="mt-3 rounded-hero bg-ink-900 p-5 ring-1 ring-amber-300/30">
+            <p className="text-xs font-semibold text-amber-200">{session.achievements.length === 1 ? 'Nueva medalla' : `${session.achievements.length} medallas nuevas`}</p>
+            <div className="mt-3 space-y-3">
+              {session.achievements.map((a) => (
+                <div key={a.title} className="flex items-center gap-4">
+                  <Medallion icon={a.icon} tier={a.tier} unlocked size={56} />
+                  <div><p className="font-display text-2xl font-bold uppercase leading-none text-white">{a.title}</p><p className="mt-1 text-sm text-ink-400">{a.description}</p></div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
         <div className="mt-3 space-y-1.5">

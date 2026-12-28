@@ -1,10 +1,27 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CalendarDays, CreditCard, Dumbbell, LogIn, Phone, ScanLine, TrendingUp, UserPlus, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, Rocket, CalendarDays, CreditCard, Dumbbell, LogIn, Phone, ScanLine, TrendingUp, UserPlus, Users, Wallet } from 'lucide-react'
 import { useApi } from '../../lib/useApi'
 import { MEMBER_STATUS, cx, money, shortDate, timeAgo, weekdayDate } from '../../lib/format'
 import { useBranch, useCan, useSession } from '../../store/session'
 import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader, Skeleton } from '../../components/ui'
 import { BarsChart, Donut, TrendChart } from '../../components/charts'
+
+function SetupBanner() {
+  const can = useCan()
+  const { data } = useApi(can('settings.manage') ? '/gym/setup/' : null)
+  if (!data || data.dismissed || data.done === data.total) return null
+  const next = data.steps.find((s) => !s.done)
+  return (
+    <Link to="/primeros-pasos" className="card flex items-center gap-4 p-5 transition hover:bg-white/[0.03]">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/15 text-brand"><Rocket className="h-5 w-5" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-white">Primeros pasos: {data.done} de {data.total}</span>
+        <span className="block truncate text-sm text-ink-400">Siguiente: {next.title.toLowerCase()}</span>
+      </span>
+      <span className="hidden h-2 w-40 overflow-hidden rounded-full bg-white/[0.07] sm:block"><span className="block h-full rounded-full bg-brand" style={{ width: `${(100 * data.done) / data.total}%` }} /></span>
+    </Link>
+  )
+}
 
 const STATUS_BAR = { green: 'bg-emerald-400', amber: 'bg-amber-400', red: 'bg-red-400', blue: 'bg-sky-400', gray: 'bg-ink-500', brand: 'bg-brand', purple: 'bg-violet-400' }
 
@@ -49,6 +66,8 @@ export default function Dashboard() {
           </>
         }
       />
+
+      <SetupBanner />
 
       <section className="card grid grid-cols-2 overflow-hidden xl:grid-cols-4">
         {[

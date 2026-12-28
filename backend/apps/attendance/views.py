@@ -94,6 +94,9 @@ class CheckInViewSet(GymModelViewSet):
         body["repeated_today"] = repeated
         body["subscription"] = SubscriptionSerializer(sub).data if sub else None
         body["member"]["is_vip"] = bool(sub and sub.plan.is_vip)
+        from apps.gamification.catalog import sync
+
+        body["achievements"] = [a[3] for a in sync(member)]
         return Response(body, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["get"])

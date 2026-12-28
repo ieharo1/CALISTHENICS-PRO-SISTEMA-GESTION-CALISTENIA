@@ -74,6 +74,10 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | ⏳ **Lista de espera** | Si una clase está llena, el socio se anota en la fila. Cuando alguien cancela, el primero entra solo y le llega el aviso. |
 | 📥 **Importar socios** | Sube un Excel o CSV de tu sistema anterior, revisa fila por fila los errores (correo o cédula repetida, fecha inválida, plan o sede que no existe) y carga solo las filas buenas, con su membresía si viene en el archivo. |
 | 🖥️ **Modo kiosko** | Pantalla para una tablet en la entrada: el socio muestra su QR a la cámara o escribe su código o cédula y el sistema le da la bienvenida o le pide pasar por recepción. |
+| 🏅 **Medallas y ranking** | 16 medallas de bronce, plata y oro por entradas, entrenos, rachas, repeticiones, clases y antigüedad, con aviso al desbloquearlas. Ranking del mes, del año o de siempre por puntos, entradas, entrenos o clases; los socios ven solo nombre e inicial y pueden ocultarse. |
+| 🔎 **Buscador global** | Ctrl+K (o ⌘K) busca socios, prospectos, productos, clases, rutinas, ejercicios, facturas y páginas, respetando lo que cada rol puede ver. |
+| 🚀 **Primeros pasos** | Un gimnasio nuevo empieza con una guía de siete pasos (datos, sedes, planes, clases, equipo, socios y facturación) y su avance en el panel. |
+| 📲 **App instalable** | Se instala en el celular como app, con ícono, accesos directos al pase, al entreno y a las clases, y abre aunque falle la conexión. Los datos siempre vienen frescos del servidor. |
 | ✉️ **Invitaciones** | Enlace para que cada socio o entrenador cree su contraseña, listo para copiar o mandar por WhatsApp. Los socios también pueden unirse con el código del gimnasio. |
 
 ### Para cada socio
@@ -116,10 +120,14 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 | **Factura** de pruebas con su RIDE | **Horarios** del personal |
 | <img src="docs/screenshots/prospectos.png" alt="Prospectos"> | <img src="docs/screenshots/retencion.png" alt="Retención"> |
 | **Prospectos**: embudo de ventas con clases de prueba | **Retención**: quién deja de venir y quién debe renovar |
-| <img src="docs/screenshots/importar-socios.png" alt="Importar socios"> | <img src="docs/screenshots/kiosko.png" alt="Modo kiosko"> |
-| **Importar socios** desde Excel con revisión por fila | **Modo kiosko** en la entrada |
+| <img src="docs/screenshots/kiosko.png" alt="Modo kiosko"> | <img src="docs/screenshots/landing.png" alt="Portada"> |
+| **Modo kiosko** en la entrada | **Portada** con todos los módulos |
 | <img src="docs/screenshots/clase-gratis.png" alt="Página de clase gratis"> | <img src="docs/screenshots/lista-espera.png" alt="Lista de espera"> |
 | **Página pública** para pedir una clase gratis | **Lista de espera** de una clase llena |
+| <img src="docs/screenshots/ranking.png" alt="Ranking"> | <img src="docs/screenshots/buscador.png" alt="Buscador global"> |
+| **Ranking** de los socios más constantes | **Buscador** con Ctrl+K |
+| <img src="docs/screenshots/primeros-pasos.png" alt="Primeros pasos"> | <img src="docs/screenshots/importar-socios.png" alt="Importar socios"> |
+| **Primeros pasos** de un gimnasio nuevo | **Importar** desde Excel |
 | <img src="docs/screenshots/comunidad.png" alt="Comunidad"> | <img src="docs/screenshots/comunidad-calificaciones.png" alt="Calificaciones"> |
 | **Comunidad**: novedades, promociones y eventos | **Calificaciones** de clases, entrenadores y productos |
 
@@ -143,6 +151,9 @@ Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distin
 </p>
 <p align="center">
   <img src="docs/screenshots/app-lista-espera.png" alt="Lista de espera" width="24%">
+  <img src="docs/screenshots/app-logros.png" alt="Logros" width="24%">
+  <img src="docs/screenshots/app-medallas.png" alt="Medallas" width="24%">
+  <img src="docs/screenshots/app-ranking.png" alt="Ranking en la app" width="24%">
 </p>
 
 ---
@@ -190,8 +201,8 @@ npm run dev
 ## ✅ Pruebas
 
 ```bash
-cd backend && DB_ENGINE=sqlite python manage.py test apps    # 116 pruebas de la API
-cd frontend && npm run lint && npm test && npm run build      # 19 pruebas del frontend
+cd backend && DB_ENGINE=sqlite python manage.py test apps    # 123 pruebas de la API
+cd frontend && npm run lint && npm test && npm run build      # 21 pruebas del frontend
 ```
 
 Cada push y pull request corre las pruebas en GitHub Actions, con el backend sobre PostgreSQL real.
@@ -250,6 +261,8 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 | `/retention/` · `/retention/nudge/` | Socios en riesgo, por renovar y para recuperar, con sus números y avisos. |
 | `/waitlist/` | Lista de espera de clases llenas. |
 | `/members-import/` (`template/`) | Importar socios desde Excel o CSV con vista previa. |
+| `/achievements/` · `/ranking/` | Medallas del socio y ranking por puntos, entradas, entrenos o clases. |
+| `/gym/search/` · `/gym/setup/` | Buscador global y primeros pasos del gimnasio. |
 
 ## ⚙️ Variables de entorno
 
@@ -284,7 +297,7 @@ Cada push y pull request corre las pruebas en GitHub Actions, con el backend sob
 - Facturación electrónica en producción (certificado .p12 del gimnasio y servicios web del SRI).
 - Envío real de correos con un servidor SMTP y avisos por WhatsApp.
 - Fotos de ejercicios y videos propios del gimnasio.
-- App instalable con modo sin conexión durante el entreno.
+- Guardar el entreno sin conexión y enviarlo al volver la señal.
 - Planes de suscripción del software para cobrar a cada gimnasio.
 
 ---

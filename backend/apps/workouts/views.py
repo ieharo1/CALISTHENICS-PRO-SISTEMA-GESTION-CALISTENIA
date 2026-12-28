@@ -108,7 +108,11 @@ class WorkoutSessionViewSet(GymModelViewSet):
         elif request.data.get("duration_minutes"):
             session.duration_minutes = int(request.data["duration_minutes"])
         session.save()
-        return Response(self._detail(session))
+        from apps.gamification.catalog import sync
+
+        data = self._detail(session)
+        data["achievements"] = [{"title": a[3], "description": a[4], "icon": a[5], "tier": a[6]} for a in sync(session.member)]
+        return Response(data)
 
     @action(detail=False, methods=["get"])
     def stats(self, request):

@@ -7,6 +7,7 @@ import { useApi } from '../../lib/useApi'
 import { ROLE_LABEL } from '../../lib/format'
 import { useMembership, useRole, useSession } from '../../store/session'
 import { Avatar, Badge, Button, Card, CardHeader, Field, Input, PageHeader, Textarea } from '../../components/ui'
+import InstallApp from '../../components/InstallApp'
 
 export default function Profile() {
   const user = useSession((s) => s.user)
@@ -50,6 +51,7 @@ export default function Profile() {
   return (
     <div>
       <PageHeader title="Mi perfil" />
+      <div className="mb-5"><InstallApp dismissible={false} /></div>
       <Card className="relative mb-6 flex flex-wrap items-center gap-4">
         <Avatar name={user.full_name} initials={user.initials} size="xl" />
         <div className="min-w-0 flex-1">

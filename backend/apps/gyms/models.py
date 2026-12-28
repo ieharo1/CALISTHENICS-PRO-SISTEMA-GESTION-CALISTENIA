@@ -49,6 +49,7 @@ class Gym(TimeStampedModel):
     role_permissions = models.JSONField(
         "permisos por rol", default=dict, blank=True, help_text="Rol -> lista de permisos. Vacío: los de fábrica."
     )
+    setup_dismissed_at = models.DateTimeField("primeros pasos cerrados", null=True, blank=True)
     is_active = models.BooleanField("activo", default=True)
 
     class Meta:
@@ -145,6 +146,7 @@ class GymMember(TimeStampedModel):
         help_text="Solo para el equipo. Vacío: todas las sedes.",
     )
     email_notifications = models.BooleanField("recibir avisos por correo", default=True)
+    show_in_ranking = models.BooleanField("aparecer en el ranking", default=True)
     height_cm = models.DecimalField("estatura (cm)", max_digits=5, decimal_places=1, null=True, blank=True)
     joined_on = models.DateField("fecha de ingreso", default=timezone.localdate)
     birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)
