@@ -73,6 +73,7 @@ CLASSES = [
     ("Funcional", 2, "18:30", 50, 20, "#F97316"), ("HIIT", 2, "06:30", 40, 18, "#EF4444"),
     ("Calistenia inicial", 3, "07:00", 60, 16, "#22C55E"), ("Handstand lab", 3, "19:00", 60, 10, "#EAB308"),
     ("HIIT", 4, "18:00", 40, 18, "#EF4444"), ("Open box", 5, "09:00", 90, 25, "#3B82F6"),
+    ("Movilidad", 6, "09:00", 45, 14, "#06B6D4"), ("Open box", 6, "10:30", 90, 25, "#3B82F6"),
 ]
 
 
@@ -91,6 +92,11 @@ class Command(BaseCommand):
             return
         if existing:
             emails = list(existing.members.values_list("user__email", flat=True))
+            # primero lo que está protegido contra borrados en cascada
+            WorkoutSession.objects.filter(gym=existing).delete()
+            Routine.objects.filter(gym=existing).delete()
+            Payment.objects.filter(gym=existing).delete()
+            Subscription.objects.filter(gym=existing).delete()
             existing.delete()
             User.objects.filter(email__in=emails, gym_memberships__isnull=True).delete()
 
@@ -125,7 +131,8 @@ class Command(BaseCommand):
             GymClass.objects.create(gym=gym, name=name, weekday=weekday, start_time=time.fromisoformat(start), duration_minutes=duration,
                                     capacity=cap, color=color, trainer=rng.choice(coaches), room=rng.choice(["Sala 1", "Zona de barras", "Sala 2"]))
 
-        routines = [self._routine(gym, coach1, data) for data in ROUTINES]
+        # la rutina de la socia demo se corre para que siempre haya un entreno "de hoy"
+        routines = [self._routine(gym, coach1, data, shift=today.weekday() if i == 1 else 0) for i, data in enumerate(ROUTINES)]
 
         # Socio principal con historial completo
         star = GymMember.objects.create(
@@ -203,11 +210,11 @@ class Command(BaseCommand):
             return user
         return User.objects.create_user(email=email, password=PASSWORD, first_name=first, last_name=last, phone=phone)
 
-    def _routine(self, gym, coach, data):
+    def _routine(self, gym, coach, data, shift=0):
         routine = Routine.objects.create(gym=gym, name=data["name"], description=data["description"], level=data["level"],
                                          goal=data["goal"], weeks=data["weeks"], created_by=coach)
         for order, (name, weekday, items) in enumerate(data["days"]):
-            day = RoutineDay.objects.create(routine=routine, name=name, weekday=weekday, order=order)
+            day = RoutineDay.objects.create(routine=routine, name=name, weekday=(weekday + shift) % 7, order=order)
             for i, (ex_name, sets, rmin, rmax, rest) in enumerate(items):
                 ex = Exercise.objects.get(gym__isnull=True, name=ex_name)
                 RoutineExercise.objects.create(day=day, exercise=ex, order=i, sets=sets, reps_min=rmin, reps_max=rmax, rest_seconds=rest)

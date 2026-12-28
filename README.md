@@ -2,289 +2,218 @@
   <img src="docs/assets/banner.svg" alt="Calisthenics Pro" width="100%">
 </p>
 
-<p align="center"><b>Tu sistema de calistenia: arma rutinas, registra cada entreno y mira cómo subes de nivel.</b></p>
+<p align="center"><b>El software para gimnasios que une la administración con una app de entreno para cada socio.</b></p>
 
 <p align="center">
-Crea rutinas con tus ejercicios, registra series, repeticiones y cómo te sentiste en cada sesión, y sigue tu progreso con gráficas por ejercicio. Una API Django REST con login JWT, un frontend React rápido y todo empaquetado para levantarse con <code>docker-compose up</code> en tu propio servidor.
+Socios, membresías y cobros, recepción con control de acceso, clases con reservas, rutinas por días armadas por tus entrenadores y, para cada socio, entreno guiado con demostraciones animadas, temporizador de descanso, rachas, récords y peso con meta. Varios gimnasios o sedes en un mismo sistema, cada uno con su marca. Se levanta con <code>docker compose up</code>.
 </p>
 
 <p align="center">
   <img alt="Licencia" src="https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-lightgrey">
-  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-%F0%9F%8F%A0-2ea44f">
-  <img alt="Django" src="https://img.shields.io/badge/Django-4.2-092E20?logo=django&logoColor=white">
-  <img alt="DRF" src="https://img.shields.io/badge/DRF-3.14-A30000?logo=django&logoColor=white">
-  <img alt="JWT" src="https://img.shields.io/badge/auth-JWT-000000?logo=jsonwebtokens&logoColor=white">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Multi-gimnasio" src="https://img.shields.io/badge/multi--gimnasio-SaaS-F97316">
+  <img alt="Django" src="https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white">
+  <img alt="DRF" src="https://img.shields.io/badge/DRF-3.15-A30000?logo=django&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
   <br>
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white">
   <img alt="TailwindCSS" src="https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white">
-  <img alt="Último commit" src="https://img.shields.io/github/last-commit/ieharo1/CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA?label=último%20commit">
+  <img alt="CI" src="https://github.com/ieharo1/CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA/actions/workflows/ci.yml/badge.svg">
 </p>
 
-<!-- CAPTURAS -->
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/app-inicio.png" alt="Inicio del socio"></td>
+    <td width="33%"><img src="docs/screenshots/app-descanso.png" alt="Entreno guiado con temporizador de descanso"></td>
+    <td width="33%"><img src="docs/screenshots/app-estadisticas.png" alt="Estadísticas del socio"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Inicio</b> · semana, entreno de hoy, racha y peso</td>
+    <td align="center"><b>Entreno guiado</b> · demostración, series y descanso</td>
+    <td align="center"><b>Estadísticas</b> · mapa de actividad, gráficas y récords</td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/screenshots/panel.png" alt="Panel del dueño del gimnasio" width="100%"></p>
+<p align="center"><b>Panel del gimnasio</b> · socios activos, entradas, ingresos, cobros pendientes, vencimientos, horas pico y planes vigentes.</p>
 
 ---
 
 ## 💡 ¿Por qué?
 
-La mayoría de apps de entrenamiento te encierran en su servidor, te piden suscripción o desaparecen cuando cierra la empresa. **Calisthenics Pro corre donde tú quieras**: tus rutinas, tus entrenos y tu progreso viven en tu propia base PostgreSQL. Está pensado para la calistenia, donde lo que cuenta son las repeticiones, las series y avanzar de flexiones a muscle-ups, no solo el peso.
+Casi todos los gimnasios usan una hoja de cálculo para cobrar y otra app distinta (o ninguna) para que sus socios entrenen. **Calisthenics Pro hace las dos cosas en un solo sistema**: el dueño controla membresías, pagos y asistencia, el entrenador arma y asigna rutinas, y el socio las sigue desde su celular con la marca del gimnasio. Socios que ven su progreso vuelven más y renuevan más.
 
 ## ✨ Funciones
 
+### Para el dueño y su equipo
+
 | | |
 |---|---|
-| 🏠 **Dashboard** | Entrenamientos, minutos, promedio por sesión y calorías del último mes, tus rutinas y tus últimas sesiones de un vistazo. |
-| 📋 **Rutinas** | Crea rutinas a tu medida, agrega ejercicios con series y repeticiones, y márcalas como públicas para compartirlas. |
-| 🤸 **Ejercicios** | Catálogo con 20 ejercicios de calistenia precargados, por grupo muscular y dificultad, con búsqueda y filtros. |
-| 🏋️ **Entrenamientos** | Registra cada sesión: rutina, duración, calorías, series y reps por ejercicio, notas y cómo te sentiste (😄 a 😩). |
-| 📈 **Progreso** | Guarda reps, series y peso por ejercicio y míralo en gráficas con Recharts para ver tu evolución. |
-| 👤 **Perfil** | Edita tus datos y cambia tu contraseña. |
-| 🔐 **Cuentas seguras** | Registro e inicio de sesión con JWT, renovación automática del token y datos separados por usuario. |
-| 🐳 **Docker Compose** | PostgreSQL, API y frontend se levantan juntos con un `docker-compose up`. |
+| 🏢 **Multi-gimnasio** | Cada gimnasio es un espacio aislado con su marca, moneda y zona horaria. Una misma cuenta puede manejar varias sedes. |
+| 👥 **Roles** | Dueño, administrador (recepción), entrenador y socio. Cada uno ve solo lo que le toca: los entrenadores no ven dinero. |
+| 🪪 **Socios** | Ficha completa: contacto, cédula, emergencias, lesiones, objetivos, entrenador asignado y notas internas. Búsqueda por nombre, código o teléfono. Exportación a CSV. |
+| 💳 **Membresías y pagos** | Planes por días o por número de visitas, descuentos, pagos parciales, saldos, renovaciones que empiezan al terminar la anterior y congelamientos que alargan el plan. Los cobros se registran a mano: **no hay pasarela de pago conectada**. |
+| 🚪 **Recepción** | Registra la entrada con el código del socio. El sistema avisa al instante si la membresía venció, está congelada o se acabaron las visitas, y permite vender el plan ahí mismo. |
+| 🗓️ **Clases** | Horario semanal con cupos, sala y entrenador. Los socios reservan desde el celular y el entrenador marca la asistencia. |
+| 📋 **Rutinas** | Rutinas por días de la semana con series, rango de repeticiones, descanso y peso objetivo. Se duplican y se asignan a uno o varios socios con un mensaje del entrenador. |
+| 📊 **Panel** | Socios activos, entradas del día, ingresos del mes, cobros pendientes, quién vence esta semana, clases de hoy, horas pico, ingresos por mes y mezcla de planes. |
+| ✉️ **Invitaciones** | Enlace para que cada socio o entrenador cree su contraseña, listo para copiar o mandar por WhatsApp. Los socios también pueden unirse con el código del gimnasio. |
 
-## 🚀 Inicio rápido
+### Para cada socio
+
+| | |
+|---|---|
+| 📅 **Plan semanal** | La semana con los días planeados y los entrenos hechos, el entreno de hoy (o el próximo) y el mensaje del entrenador. |
+| 🏋️ **Entreno guiado** | Ejercicio por ejercicio con una ilustración animada propia, series con peso y repeticiones, “la última vez” de cada ejercicio, pasos para hacerlo bien y temporizador de descanso con aviso. |
+| 🔥 **Rachas** | Semanas seguidas entrenando y meta de entrenos por semana. |
+| ⚖️ **Peso y medidas** | Registro de peso con gráfica y meta, más evaluaciones físicas (grasa, cintura, pecho…) que también puede cargar el entrenador. |
+| 🏆 **Estadísticas** | Mapa de actividad del último año, volumen y series por semana, músculos trabajados y récords personales con 1RM estimado. |
+| 📚 **Biblioteca** | 40 ejercicios de calistenia y gimnasio con demostración animada, nivel, equipo y pasos. Cada gimnasio puede sumar los suyos. |
+
+## 🖼️ Más capturas
+
+| | |
+|---|---|
+| <img src="docs/screenshots/socios.png" alt="Lista de socios"> | <img src="docs/screenshots/ficha-socio.png" alt="Ficha del socio"> |
+| **Socios** con estado de membresía | **Ficha** con membresía, pagos y visitas |
+| <img src="docs/screenshots/recepcion-denegada.png" alt="Recepción"> | <img src="docs/screenshots/membresias.png" alt="Planes"> |
+| **Recepción** avisa si no puede pasar | **Planes** y caja |
+| <img src="docs/screenshots/clases.png" alt="Clases"> | <img src="docs/screenshots/rutina.png" alt="Rutina"> |
+| **Clases** con cupos de la semana | **Rutina** por días lista para asignar |
+| <img src="docs/screenshots/ejercicios.png" alt="Biblioteca de ejercicios"> | <img src="docs/screenshots/landing.png" alt="Portada"> |
+| **Biblioteca** con demostraciones | **Portada** para vender el sistema |
+
+<p align="center">
+  <img src="docs/screenshots/app-entreno.png" alt="Entreno guiado" width="24%">
+  <img src="docs/screenshots/app-resumen.png" alt="Resumen del entreno" width="24%">
+  <img src="docs/screenshots/app-peso.png" alt="Peso" width="24%">
+  <img src="docs/screenshots/app-clases.png" alt="Reservas de clases" width="24%">
+</p>
+
+---
+
+## 🚀 Pruébalo en 1 minuto
 
 ```bash
 git clone https://github.com/ieharo1/CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA.git
 cd CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA
-cp .env.example .env            # edita tus valores
-docker-compose up --build -d
-
-# Carga los 20 ejercicios de ejemplo
-docker-compose exec backend python manage.py loaddata apps/routines/fixtures/exercises.json
-
-# (Opcional) usuario administrador
-docker-compose exec backend python manage.py createsuperuser
+cp .env.example .env        # cambia SECRET_KEY y las contraseñas
+docker compose up -d --build
 ```
 
-Luego abre:
+Abre **http://localhost**. Con `SEED_DEMO=1` (por defecto) se crea el gimnasio de ejemplo **Fuerza Urbana** con 47 socios, pagos de varios meses, asistencias, clases, rutinas y entrenos. La pantalla de entrada tiene botones para probar cada rol:
 
-- **App:** http://localhost
-- **API:** http://localhost:8000/api/v1/
-- **Admin de Django:** http://localhost:8000/admin/
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Dueño | `dueno@demo.com` | `demo12345` |
+| Recepción (administrador) | `recepcion@demo.com` | `demo12345` |
+| Entrenador | `entrenador@demo.com` | `demo12345` |
+| Socio | `socio@demo.com` | `demo12345` |
 
-## 🧱 Stack
+Código para que nuevos socios se unan: **FUERZA**. En producción pon `SEED_DEMO=0` y crea tu gimnasio desde **Crear mi gimnasio**.
 
-| Capa | Tecnología |
-|---|---|
-| **Backend** | Django 4.2, Django REST Framework, SimpleJWT, django-filter, django-cors-headers, Gunicorn, WhiteNoise |
-| **Base de datos** | PostgreSQL 15 |
-| **Frontend** | React 18, Vite 5, TailwindCSS 3, Zustand, React Router 6, Recharts, Axios, lucide-react, react-hot-toast |
-| **DevOps** | Docker, Docker Compose, Nginx |
-
-## 🏗️ Arquitectura
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                      Nginx (8080)                       │
-├─────────────────────────────────────────────────────────┤
-│  Frontend (80)          │        Backend (8000)         │
-│  ┌──────────────────┐   │   ┌────────────────────────┐ │
-│  │  React + Vite    │   │   │  Django REST API       │ │
-│  │  TailwindCSS     │   │   │  SimpleJWT             │ │
-│  │  Zustand         │   │   │  PostgreSQL            │ │
-│  └──────────────────┘   │   └────────────────────────┘ │
-└─────────────────────────────────────────────────────────┘
-```
-
-<details>
-<summary><b>📁 Estructura del proyecto</b></summary>
-
-```
-CALISTHENICS-PRO-SISTEMA-GESTION-CALISTENIA/
-├── backend/                    # API Django
-│   ├── apps/
-│   │   ├── users/              # Usuarios y autenticación
-│   │   ├── routines/           # Rutinas y ejercicios
-│   │   ├── workouts/           # Registros de entrenamiento
-│   │   └── progress/           # Seguimiento de progreso
-│   ├── config/                 # Configuración Django
-│   ├── manage.py
-│   ├── requirements.txt
-│   └── Dockerfile
-├── frontend/                   # Aplicación React
-│   ├── src/
-│   │   ├── api/                # Servicios API (axios)
-│   │   ├── components/         # Componentes reutilizables
-│   │   ├── pages/              # Páginas de la aplicación
-│   │   ├── store/              # Estado global (Zustand)
-│   │   └── routes/             # Rutas protegidas
-│   ├── package.json
-│   ├── vite.config.js
-│   └── Dockerfile
-├── docs/assets/                # Banner y capturas del README
-├── nginx/                      # Proxy inverso opcional (puerto 8080)
-├── docker-compose.yml
-└── .env.example
-```
-
-</details>
-
-<details>
-<summary><b>🔧 Desarrollo local (sin Docker)</b></summary>
-
-**Backend**
+## 🧑‍💻 Desarrollo local (sin Docker)
 
 ```bash
+# Backend: Django con SQLite
 cd backend
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-# Crea la base PostgreSQL y configura .env
+export DB_ENGINE=sqlite DEBUG=True
 python manage.py migrate
-python manage.py loaddata apps/routines/fixtures/exercises.json
-python manage.py createsuperuser
+python manage.py seed_demo          # opcional: datos de ejemplo
 python manage.py runserver
-```
 
-**Frontend**
-
-```bash
+# Frontend: Vite en http://localhost:5173 (usa /api del backend en el puerto 8000)
 cd frontend
 npm install
 npm run dev
 ```
 
-</details>
-
----
-
-## 🔐 Autenticación
-
-El sistema usa JWT (JSON Web Tokens) para autenticación:
-
-1. **Login:** `POST /api/v1/auth/login/`
-   ```json
-   {
-     "username": "usuario",
-     "password": "contraseña"
-   }
-   ```
-
-2. **Registro:** `POST /api/v1/auth/register/`
-   ```json
-   {
-     "username": "nuevo_usuario",
-     "email": "email@ejemplo.com",
-     "first_name": "Juan",
-     "last_name": "Pérez",
-     "password": "contraseña_segura",
-     "password2": "contraseña_segura"
-   }
-   ```
-
-3. **Refresh Token:** `POST /api/v1/auth/token/refresh/`
-
----
-
-## 📡 Endpoints de la API
-
-### Autenticación (`/api/v1/auth/`)
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| POST | `/login/` | Iniciar sesión |
-| POST | `/register/` | Registrar usuario |
-| POST | `/logout/` | Cerrar sesión |
-| GET | `/profile/` | Obtener perfil |
-| PUT | `/change-password/` | Cambiar contraseña |
-
-### Ejercicios (`/api/v1/routines/exercises/`)
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| GET | `/` | Listar ejercicios |
-| POST | `/` | Crear ejercicio (admin) |
-| GET | `/:id/` | Detalle de ejercicio |
-| PUT | `/:id/` | Actualizar ejercicio (admin) |
-| DELETE | `/:id/` | Eliminar ejercicio (admin) |
-
-### Rutinas (`/api/v1/routines/routines/`)
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| GET | `/` | Mis rutinas |
-| POST | `/` | Crear rutina |
-| GET | `/:id/` | Detalle de rutina |
-| PUT | `/:id/` | Actualizar rutina |
-| DELETE | `/:id/` | Eliminar rutina |
-| GET | `/public/` | Rutinas públicas |
-| GET | `/:id/exercises/` | Ejercicios de rutina |
-| POST | `/:id/exercises/` | Agregar ejercicio a rutina |
-
-### Entrenamientos (`/api/v1/workouts/logs/`)
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| GET | `/` | Mis entrenamientos |
-| POST | `/` | Registrar entrenamiento |
-| GET | `/:id/` | Detalle de entrenamiento |
-| GET | `/stats/` | Estadísticas |
-| GET | `/calendar/` | Datos del calendario |
-
-### Progreso (`/api/v1/progress/`)
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| GET | `/` | Mi progreso |
-| POST | `/` | Registrar progreso |
-| GET | `/:id/` | Detalle de registro |
-| GET | `/stats/` | Estadísticas de progreso |
-| GET | `/chart_data/` | Datos para gráficas |
-
----
-
-## 🐳 Docker
-
-### Comandos Útiles
+## ✅ Pruebas
 
 ```bash
-# Levantar todo
-docker-compose up -d
-
-# Reconstruir contenedores
-docker-compose up --build -d
-
-# Ver logs
-docker-compose logs -f backend
-docker-compose logs -f frontend
-
-# Detener todo
-docker-compose down
-
-# Detener y eliminar volúmenes
-docker-compose down -v
-
-# Ejecutar comandos Django
-docker-compose exec backend python manage.py migrate
-docker-compose exec backend python manage.py createsuperuser
-docker-compose exec backend python manage.py shell
+cd backend && DB_ENGINE=sqlite python manage.py test apps    # 62 pruebas de la API
+cd frontend && npm run lint && npm test && npm run build      # 13 pruebas del frontend
 ```
 
----
+Cada push y pull request corre las pruebas en GitHub Actions, con el backend sobre PostgreSQL real.
 
-## 🧪 Datos Iniciales
+## 🏗️ Arquitectura
 
-El sistema incluye 20 ejercicios de calistenia precargados:
+```
+┌──────────────┐  /api/v1 + JWT + X-Gym-ID  ┌──────────────────────────┐      ┌────────────┐
+│ React + Vite │ ─────────────────────────▶ │ Django 5 + DRF           │ ───▶ │ PostgreSQL │
+│ (nginx)      │                            │ un esquema, datos por    │      └────────────┘
+└──────────────┘                            │ gimnasio (multi-inquilino)│
+                                            └──────────────────────────┘
+```
 
-- **Pecho:** Flexiones, Flexiones diamante, Flexiones archer
-- **Espalda:** Dominadas, Remo invertido
-- **Hombros:** Pike push-ups, Handstand push-ups
-- **Brazos:** Fondos, Curl de bíceps en barra
-- **Core:** Plancha, Leg raises, Dragon flag
-- **Piernas:** Sentadillas, Pistol squats, Zancadas, Elevación de gemelos
-- **Cuerpo completo:** Burpees, Muscle-up
-- **Cardio:** Mountain climbers, Jumping jacks
+- **Multi-inquilino por gimnasio:** cada registro pertenece a un gimnasio y las vistas filtran siempre por el gimnasio activo, que llega en la cabecera `X-Gym-ID` (opcional si la persona está en un solo gimnasio). Hay pruebas que verifican que un gimnasio no ve datos de otro.
+- **Roles por gimnasio:** una persona puede ser dueña en un gimnasio y socia en otro.
+- **Documentación de la API:** Swagger en `/api/v1/docs/` y esquema OpenAPI en `/api/v1/schema/`.
+- **Salud:** `/api/v1/health/` para monitoreo.
 
----
+| App | Qué contiene |
+|---|---|
+| `core` | Resolución del gimnasio activo, permisos por rol, errores uniformes y el comando `seed_demo`. |
+| `users` | Cuenta con inicio de sesión por correo, registro de gimnasios, unión con código e invitaciones. |
+| `gyms` | Gimnasio, personas y roles, panel del dueño e inicio del socio. |
+| `memberships` | Planes, membresías vendidas y pagos registrados a mano. |
+| `attendance` | Entradas con validación de membresía y de visitas. |
+| `classes` | Horario semanal y reservas. |
+| `routines` | Biblioteca de ejercicios, rutinas por días y asignaciones. |
+| `workouts` | Sesiones guiadas con series reales, rachas, récords y estadísticas. |
+| `progress` | Peso corporal y evaluaciones físicas. |
 
-## 📝 Notas de Producción
+### Rutas principales de la API
 
-Para desplegar en producción:
+| Ruta | Para qué |
+|---|---|
+| `POST /auth/register-gym/` | Crear un gimnasio con su dueño (deja 4 planes de ejemplo). |
+| `POST /auth/login/` · `/auth/join/` · `/auth/accept-invite/` | Entrar, unirse con código, activar una invitación. |
+| `GET /gym/dashboard/` · `/gym/home/` | Panel del gimnasio · inicio del socio. |
+| `/gym/members/` | Socios y equipo, filtros por estado, `invite`, `export`. |
+| `/plans/` · `/subscriptions/` · `/payments/` | Planes, ventas (`freeze`, `unfreeze`) y caja (`summary`). |
+| `/checkins/` | Registrar entradas (`today`). |
+| `/classes/` (`week`) · `/bookings/` (`attend`) | Horario y reservas. |
+| `/exercises/` (`history`) · `/routines/` (`assign`, `duplicate`) · `/assignments/` | Ejercicios y rutinas. |
+| `/workouts/` (`start`, `finish`, `stats`) | Entrenos guiados y estadísticas. |
+| `/measurements/` (`summary`) | Peso y medidas. |
 
-1. Cambiar `SECRET_KEY` en `.env`
-2. Establecer `DEBUG=False`
-3. Configurar `ALLOWED_HOSTS` con los dominios reales
-4. Usar HTTPS
-5. Configurar backups de PostgreSQL
-6. Considerar usar Redis para cache
+## ⚙️ Variables de entorno
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `SECRET_KEY` | Clave de Django. **Cámbiala.** | — |
+| `DEBUG` | Modo desarrollo | `False` |
+| `DB_ENGINE` | `postgres` o `sqlite` | `postgres` |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_HOST` | Conexión a PostgreSQL | `calisthenics_db` / `postgres` |
+| `ALLOWED_HOSTS` · `CORS_ALLOWED_ORIGINS` · `CSRF_TRUSTED_ORIGINS` | Dominios permitidos | localhost |
+| `FRONTEND_URL` | URL pública, para los enlaces de invitación | `http://localhost` |
+| `TIME_ZONE` | Zona horaria del servidor (cada gimnasio tiene la suya) | `America/Guayaquil` |
+| `SEED_DEMO` | `1` crea el gimnasio de ejemplo al arrancar | `1` en Docker |
+| `SECURE_SSL_REDIRECT` · `SECURE_HSTS_SECONDS` | Endurecer HTTPS detrás de un proxy | apagado |
+
+## 📝 Para producción
+
+1. Pon una `SECRET_KEY` larga y `DEBUG=False`.
+2. Ajusta `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` y `FRONTEND_URL` a tu dominio.
+3. Sirve todo por HTTPS (por ejemplo detrás de Caddy, Traefik o un balanceador) y activa `SECURE_SSL_REDIRECT`.
+4. Pon `SEED_DEMO=0`.
+5. Programa respaldos de PostgreSQL.
+6. Crea un superusuario para el admin de Django: `docker compose exec backend python manage.py createsuperuser`.
+
+> Desde la versión 2.0 la base de datos empieza de cero (las migraciones se rehicieron para el modelo multi-gimnasio). Una instalación de la versión 1 necesita una base nueva.
+
+## 🗺️ Lo que viene
+
+- Cobro en línea de membresías con una pasarela de pago (hoy los pagos se registran a mano).
+- Avisos automáticos por correo o WhatsApp antes de que venza una membresía.
+- Fotos de ejercicios y videos propios del gimnasio.
+- App instalable con modo sin conexión durante el entreno.
+- Planes de suscripción del software para cobrar a cada gimnasio.
 
 ---
 

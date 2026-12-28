@@ -1,10 +1,6 @@
-version: '3.8'
-
 services:
-  # Base de datos PostgreSQL
   db:
-    image: postgres:15-alpine
-    container_name: calisthenics_db
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME:-calisthenics_db}
@@ -12,81 +8,49 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    networks:
-      - calisthenics_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  # Backend Django API
   backend:
     build: ./backend
-    container_name: calisthenics_backend
     restart: unless-stopped
-    command: >
-      sh -c "python manage.py migrate --noinput &&
-             python manage.py collectstatic --noinput &&
-             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"
     environment:
-      - DEBUG=${DEBUG:-False}
-      - SECRET_KEY=${SECRET_KEY:-django-insecure-change-in-production}
-      - DB_NAME=${DB_NAME:-calisthenics_db}
-      - DB_USER=${DB_USER:-postgres}
-      - DB_PASSWORD=${DB_PASSWORD:-postgres}
-      - DB_HOST=db
-      - DB_PORT=5432
-      - ALLOWED_HOSTS=localhost,127.0.0.1,backend
-      - CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000,http://frontend:80
-      - CSRF_TRUSTED_ORIGINS=http://localhost:5173,http://localhost:3000
+      DEBUG: ${DEBUG:-False}
+      SECRET_KEY: ${SECRET_KEY:-cambia-esta-clave-en-produccion}
+      DB_ENGINE: postgres
+      DB_NAME: ${DB_NAME:-calisthenics_db}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: 5432
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:5173}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost,http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      TIME_ZONE: ${TIME_ZONE:-America/Guayaquil}
+      SEED_DEMO: ${SEED_DEMO:-1}
     volumes:
       - static_files:/app/staticfiles
       - media_files:/app/media
-    ports:
-      - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - calisthenics_network
 
-  # Frontend React
   frontend:
     build: ./frontend
-    container_name: calisthenics_frontend
     restart: unless-stopped
     ports:
-      - "80:80"
-    depends_on:
-      - backend
-    networks:
-      - calisthenics_network
-
-  # Nginx como proxy inverso (opcional)
-  nginx:
-    image: nginx:alpine
-    container_name: calisthenics_nginx
-    restart: unless-stopped
-    ports:
-      - "8080:80"
+      - "${APP_PORT:-80}:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
-      - static_files:/app/staticfiles
-      - media_files:/app/media
+      - static_files:/app/staticfiles:ro
+      - media_files:/app/media:ro
     depends_on:
       - backend
-      - frontend
-    networks:
-      - calisthenics_network
 
 volumes:
   postgres_data:
   static_files:
   media_files:
-
-networks:
-  calisthenics_network:
-    driver: bridge

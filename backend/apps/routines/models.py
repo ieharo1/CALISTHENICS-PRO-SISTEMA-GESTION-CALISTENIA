@@ -46,6 +46,12 @@ class Exercise(TimeStampedModel):
         HOLD = "hold", "Isométrico"
         DIP = "dip", "Fondos"
         CARDIO = "cardio", "Cardio"
+        ROW = "row", "Remo"
+        BENT_ROW = "bentrow", "Remo inclinado"
+        CURL = "curl", "Curl"
+        PRESS = "press", "Press vertical"
+        HANG = "hang", "Colgado"
+        BRIDGE = "bridge", "Puente de cadera"
 
     gym = models.ForeignKey(
         "gyms.Gym",
